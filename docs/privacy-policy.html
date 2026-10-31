@@ -8,30 +8,33 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, "PingFang TC",
                          "Helvetica Neue", sans-serif;
-            max-width: 760px;
+            max-width: 780px;
             margin: 0 auto;
             padding: 40px 20px;
-            line-height: 1.8;
+            line-height: 1.85;
             color: #2c3e50;
         }
 
         h1 {
             margin-bottom: 8px;
             color: #1a1a1a;
+            font-size: 28px;
         }
 
         h2 {
-            margin-top: 32px;
-            margin-bottom: 12px;
+            margin-top: 36px;
+            margin-bottom: 14px;
             color: #2c3e50;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 6px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 8px;
+            font-size: 20px;
         }
 
         h3 {
-            margin-top: 20px;
+            margin-top: 22px;
             margin-bottom: 8px;
             color: #34495e;
+            font-size: 16px;
         }
 
         p, li {
@@ -40,7 +43,7 @@
         }
 
         ul {
-            padding-left: 20px;
+            padding-left: 22px;
         }
 
         nav {
@@ -65,17 +68,28 @@
         }
 
         .highlight-box {
-            background-color: #f7fafc;
+            background-color: #f8fafc;
             border-left: 4px solid #6366f1;
-            padding: 14px 18px;
-            margin: 20px 0;
-            border-radius: 0 6px 6px 0;
+            padding: 16px 20px;
+            margin: 22px 0;
+            border-radius: 0 8px 8px 0;
             font-size: 14px;
+            color: #334155;
+        }
+
+        .alert-box {
+            background-color: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 14px 18px;
+            margin: 18px 0;
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+            color: #1e3a8a;
         }
 
         footer {
-            margin-top: 50px;
-            padding-top: 20px;
+            margin-top: 60px;
+            padding-top: 24px;
             border-top: 1px solid #eee;
             color: #777;
             font-size: 14px;
@@ -85,8 +99,8 @@
 
 <body>
 
-<h1>EnglishCoach 隱私權政策</h1>
-<p class="update-date">最後更新日期：2026 年 9 月 6 日</p>
+<h1>EnglishCoach 隱私權政策 (Privacy Policy)</h1>
+<p class="update-date">最後更新日期：2026 年 11 月 1 日</p>
 
 <nav>
     <a href="index.html">首頁</a>
@@ -95,73 +109,111 @@
 </nav>
 
 <div class="highlight-box">
-    <strong>重點摘要：</strong>
-    EnglishCoach 是一款重視使用者隱私的多益英文學習 App。本 App 無需建立帳號，無任何遠端後端伺服器，不收集任何個人識別資訊，亦不使用任何第三方追蹤分析工具或廣告 SDK。
+    <strong>重點摘要與資料處理原則：</strong><br>
+    EnglishCoach 是一款重視隱私的多益英語科學學習 App。本 App 無需建立帳號，無任何自建之遠端雲端後端伺服器，不儲存您的個人識別資訊。單字庫與 SM-2 間隔重複學習排程 100% 於您本機裝置沙盒中運作。即時語音與文字翻譯採用 Apple 官方原生框架（Translation & Speech），優先於本機離線神經網路處理。<strong>本 App 絕未將使用者語音、文字或個人資料分享給任何第三方 AI 公司（如 OpenAI、Google Gemini、Anthropic、DeepL 等）。</strong>為提供免費學習額度，整合 Google AdMob 激勵廣告，運作於非個人化追蹤模式，並支援隨時管理同意偏好。
 </div>
 
-<h2>1. 個人資料之收集與使用</h2>
+<h2>1. 個人資料之收集原則與無帳號設計</h2>
 <p>
-EnglishCoach 尊重並全力保護您的隱私：
+EnglishCoach 尊重並全力保護使用者個人隱私：
 </p>
 <ul>
-    <li><strong>無帳號與登入系統：</strong>本 App 不需要註冊帳號或登入，我們不會要求或收集您的姓名、電子郵件地址、電話號碼、聯絡人清單或任何身份識別資訊。</li>
-    <li><strong>無遠端追蹤與分析：</strong>我們未整合任何第三方分析服務（如 Google Analytics、Firebase Analytics）或社群追蹤 SDK。</li>
-    <li><strong>無廣告服務：</strong>本 App 不包含任何第三方廣告聯播網，不追蹤使用者的跨應用程式行為。</li>
+    <li><strong>無帳號與登入系統：</strong>本 App 不需要註冊帳號或登入，我們不會要求或收集您的真實姓名、電子郵件地址、電話號碼、聯絡人清單或任何身份證號。</li>
+    <li><strong>無自建雲端後端：</strong>開發者未架設任何自建伺服器以收集、儲存或轉發您的個人學習行為、對話紀錄或音訊檔案。</li>
+    <li><strong>無跨 App 追蹤：</strong>本 App 未取得亦未請求 iOS App Tracking Transparency (ATT) 授權，不跨應用程式或跨第三方網站追蹤使用者行為。</li>
 </ul>
 
-<h2>2. 本地資料庫儲存 (Local SQLite & UserDefaults)</h2>
+<h2>2. 本機沙盒資料庫儲存 (Local SQLite & UserDefaults)</h2>
 <p>
-您在 EnglishCoach 中的所有學習資料皆儲存於您的本機裝置（iOS 本地沙盒）：
+您在 EnglishCoach 中的所有學習核心資料均嚴格保存在您本機裝置沙盒內（iOS Local Sandbox）：
 </p>
 <ul>
-    <li><strong>本機 SQLite 資料庫：</strong>單字庫（初級／中級／高級多益單字）、學習進度、測驗成績、答錯紀錄與 SM-2 間隔重複複習排程均僅儲存在您本機裝置的 SQLite 資料庫中。</li>
-    <li><strong>本地偏好設定：</strong>每日練習目標題數、使用者選擇之難度等級等設定僅儲存於本機之 UserDefaults。</li>
-    <li>所有本機資料不會上傳至任何雲端或伺服器，您可隨時透過解除安裝 App 刪除本機所有資料。</li>
+    <li><strong>本機 SQLite 資料庫：</strong>收錄之 3,600 個多益核心單字庫、每日學習完成記錄、測驗答題歷史、弱點錯題彙整與 SuperMemo-2 (SM-2) 間隔重複複習演算法排程參數，完全保存在本機 SQLite 檔案中。</li>
+    <li><strong>本地偏好設定：</strong>使用者設定之目標分數（550+/750+/860+）、每日目標題數、深淺色外觀與偏好設定僅儲存於本機之 UserDefaults。</li>
+    <li><strong>資料不外流：</strong>所有學習記錄僅供本機 App 運算呈現，不會備份或上傳至任何外部雲端。您可隨時透過解除安裝 App 徹底刪除裝置上的所有資料。</li>
 </ul>
 
-<h2>3. 語音合成發音 (AVSpeechSynthesizer)</h2>
+<h2>3. 語音辨識與即時口語翻譯 (Apple Speech & Translation 框架)</h2>
 <p>
-EnglishCoach 內建之單字英文發音功能完全依賴 Apple iOS 原生語音合成引擎（AVSpeechSynthesizer）。
-發音功能在您的裝置上離線執行，不需要連上網路，亦不會將任何文字或語音資料傳輸至任何第三方或外部伺服器。
-</p>
-
-<h2>4. 本地每日學習提醒 (Notifications)</h2>
-<p>
-如果您於 App 設定中開啟「每日學習提醒」，本 App 將使用 iOS 原生本地通知架構（UNUserNotificationCenter）排程每日提醒：
+EnglishCoach 提供中英雙向即時口說翻譯功能，以輔助商務情境對話練習。該功能遵循最嚴格之透明度與授權原則：
 </p>
 <ul>
-    <li>提醒排程 100% 在您的本機端運作，不透過遠端推播伺服器（APNs）發送。</li>
-    <li>我們不會收集您的提醒時間設定，亦不追蹤您的通知開啟狀態。</li>
-    <li>您可隨時在 App 內的「設定」或 iOS 系統「設定」>「EnglishCoach」>「通知」中變更或關閉通知。</li>
+    <li><strong>麥克風與語音收集：</strong>僅在您主動輕觸麥克風按鈕時啟動錄音，擷取之語音音訊僅用於轉換為文字並進行即時翻譯。</li>
+    <li><strong>本機優先與 Apple 伺服器備援架構：</strong>
+        <ul>
+            <li><strong>裝置端本機處理（優先）：</strong>若您的設備硬體支援且系統已安裝離線語言模型，語音辨識（SFSpeechRecognizer）與翻譯（TranslationSession）將 100% 於裝置端 A 系列晶片之神經網路引擎離線運算，音訊與文字封包絕不離開您的裝置。</li>
+            <li><strong>Apple 官方系統伺服器（備援）：</strong>若您的設備未預先下載離線語言模型或語系不支援本機離線，語音封包與翻譯文字將透過 iOS 系統安全加密通道傳輸至 <strong>Apple 官方伺服器</strong> 進行運算，受 <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple 隱私權政策</a> 嚴格保護。非所有情況保證完全離線，未安裝離線套件前可能連線 Apple 系統服務。</li>
+        </ul>
+    </li>
+    <li><strong>錄音檔案不予留存：</strong>語音辨識與文字轉換一經完成，原始音訊即刻自記憶體中丟棄釋放，本 App 絕不將錄音儲存至磁碟，亦不保留對話語音檔。</li>
+    <li><strong>事前同意與自主撤回權：</strong>首次使用即時翻譯前，App 將彈出專屬之「隱私與資料透明告知」視窗。使用者可自由選擇「同意並繼續」或「不同意」。若選擇不同意，系統將立即終止傳輸，且完全不影響單字庫學習與測驗功能；您亦可隨時在「設定 > 隱私與資料管理」中隨時查看說明或撤回同意。</li>
 </ul>
 
-<h2>5. 應用程式內購買與訂閱 (StoreKit)</h2>
+<h2>4. 螢幕截圖文字辨識 (Apple Vision 框架)</h2>
 <p>
-EnglishCoach 提供升級 Premium 尊榮會員服務（包含自動續訂訂閱與永久買斷方案）：
+本 App 支援使用者自相簿中選取螢幕截圖進行文字辨識（OCR）與翻譯：
 </p>
 <ul>
-    <li>所有購買交易與訂閱生命週期管理均由 Apple App Store 透過 StoreKit 2 直接安全處理。</li>
-    <li>開發者絕無法取得亦不儲存您的信用卡資訊、付款帳戶或 Apple ID 帳號資訊。</li>
-    <li>所有的交易處理均受到 Apple 隱私權政策規範，詳情請參閱：<a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple 隱私權政策</a>。</li>
+    <li>文字辨識完全採用 Apple 原生 Vision 框架（VNRecognizeTextRequest）。</li>
+    <li>圖片資料 100% 在裝置本機記憶體中處理，辨識完畢即刻釋放，圖片檔案絕不上傳至任何伺服器。</li>
 </ul>
 
-<h2>6. 兒童隱私權保護</h2>
+<h2>5. 絕無第三方 AI 服務特別澄清聲明</h2>
+<div class="alert-box">
+    <strong>第三方 AI 服務邊界明確宣告：</strong><br>
+    EnglishCoach <strong>絕未將使用者的個人資料、文字內容、語音錄音或圖片分享給任何第三方 AI 公司</strong>（包括但不限於 OpenAI、Google Gemini、Anthropic Claude、DeepL、Microsoft Azure AI 等）。本 App 內所有的機器學習與神經網路運算均由 Apple 官方原生框架提供，絕無任何第三方生成式 AI 接口。
+</div>
+
+<h2>6. 第三方廣告服務 (Google Mobile Ads / AdMob)</h2>
 <p>
-EnglishCoach 適合全年齡層使用者，且我們絕不刻意收集未滿 13 歲（或當地法規規定之年齡）兒童的任何個人識別資訊。
+為維持免費使用者的每日學習額度，EnglishCoach 整合了 Google LLC 提供之 Google Mobile Ads SDK（版本 11.13.0）與 Google User Messaging Platform (UMP) SDK（版本 2.7.0）：
+</p>
+<ul>
+    <li><strong>激勵型廣告（Rewarded Ads）：</strong>廣告僅在免費使用者主動點擊領取額外單字或翻譯次數時，經使用者同意後播放，絕無強迫彈出之插頁式干擾廣告。</li>
+    <li><strong>資料傳輸與收集：</strong>當向 Google 伺服器請求廣告時，Google Mobile Ads SDK 可能會收集並傳輸：
+        <ul>
+            <li><strong>裝置識別碼：</strong>如廠商識別碼（IDFV）與廣告工作階段 ID，用於廣告頻率上限控制與防範廣告詐欺。</li>
+            <li><strong>粗略位置資訊：</strong>由網路連線 IP 位址推斷之概略地理位置（國家/城市層級，非精準 GPS）。</li>
+            <li><strong>廣告互動資料：</strong>廣告曝光、播放完成與點擊事件。</li>
+            <li><strong>診斷日誌：</strong>廣告載入延遲與崩潰診斷數據。</li>
+        </ul>
+    </li>
+    <li><strong>非個人化廣告與 ATT 說明：</strong>本 App 未請求 ATT 跨 App 追蹤授權，因此 Google SDK 無法取得 IDFA（廣告識別碼），以非個人化模式處理請求。</li>
+    <li><strong>隱私管理與政策連結：</strong>在適用法規地區（如歐盟/英國），App 啟動時會透過 Google UMP 表單徵詢同意。使用者可隨時至本 App「設定 > 隱私與資料管理」中重新開啟 Google 廣告偏好設定。詳情請參閱：<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 隱私權政策</a>。</li>
+</ul>
+
+<h2>7. 本地每日學習提醒通知 (Notifications)</h2>
+<p>
+若您在設定中開啟學習提醒，App 採用 iOS 原生本地通知架構（UNUserNotificationCenter）於本機排程提醒，不經由遠端推播伺服器（APNs），不收集您的提醒時間。
 </p>
 
-<h2>7. 政策修訂</h2>
+<h2>8. 應用程式內購買與訂閱 (StoreKit 2)</h2>
 <p>
-我們可能會因 App 功能調整或法律法規要求不定期修訂本隱私權政策。任何修訂將會即時發布於本頁面，並更新政策開頭的「最後更新日期」。
+EnglishCoach 提供升級 Premium 尊榮會員服務。所有購買與續訂管理均由 Apple App Store 透過 StoreKit 2 直接處理。開發者絕無法取得亦不經手您的信用卡號或 Apple ID 帳號資訊，交易均受 <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple 隱私權政策</a> 約束。
 </p>
 
-<h2>8. 聯絡我們</h2>
+<h2>9. 使用者權利與資料刪除機制</h2>
 <p>
-若您對本隱私權政策有任何疑問、建議或意見，歡迎透過以下支援信箱與我們聯繫：
+您對自己的資料擁有完全的控制權：
+</p>
+<ul>
+    <li><strong>隨時撤回同意：</strong>您可隨時至 App 內的「設定」>「隱私與資料管理」中，一鍵撤回語音與即時翻譯授權，撤回後將立即停用需授權之功能。</li>
+    <li><strong>徹底刪除資料：</strong>由於學習數據均保存在本機沙盒內，您只需自 iOS 主畫面將 EnglishCoach 解除安裝，本機裝置上的所有單字進度、錯題紀錄與設定將被永久徹底抹除。</li>
+</ul>
+
+<h2>10. 兒童隱私權保護</h2>
+<p>
+EnglishCoach 適合全年齡層使用者學習，我們絕不刻意收集未滿 13 歲（或適用法律規定年齡）兒童的任何個人識別資訊。
+</p>
+
+<h2>11. 政策修訂與聯絡方式</h2>
+<p>
+我們可能會因 App 功能演進或法規要求不定期修訂本隱私權政策。最新版本將即時更新於本網址。若您對本隱私權政策有任何疑問，歡迎隨時與我們聯絡：
 </p>
 <p>
 開發者：Chun Chieh Chan<br>
-Email：<a href="mailto:chunchiech@gmail.com">chunchiech@gmail.com</a>
+Email：<a href="mailto:chunchiech@gmail.com">chunchiech@gmail.com</a><br>
+官方網站：<a href="https://chunchiech.github.io/EnglishCoach/">https://chunchiech.github.io/EnglishCoach/</a>
 </p>
 
 <footer>
