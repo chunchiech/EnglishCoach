@@ -58,6 +58,34 @@ public class DatabaseManager {
             exam_tags TEXT DEFAULT 'TOEIC',
             part_of_speech TEXT DEFAULT ''
         );
+
+        CREATE TABLE IF NOT EXISTS user_saved_words(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            word TEXT NOT NULL UNIQUE,
+            phonetic TEXT DEFAULT '',
+            translation TEXT DEFAULT '',
+            source_sentence TEXT DEFAULT '',
+            source_translation TEXT DEFAULT '',
+            toeic_word_id INTEGER,
+            is_toeic_word INTEGER DEFAULT 0,
+            easiness_factor REAL DEFAULT 2.5,
+            interval_days INTEGER DEFAULT 0,
+            repetition_count INTEGER DEFAULT 0,
+            next_review_date TEXT,
+            correct_count INTEGER DEFAULT 0,
+            wrong_count INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_user_saved_words_next_review ON user_saved_words(next_review_date);
+        CREATE INDEX IF NOT EXISTS idx_user_saved_words_word ON user_saved_words(word);
+
+        CREATE TABLE IF NOT EXISTS photo_translation_history(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            original_text TEXT NOT NULL,
+            translated_text TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_photo_trans_created_at ON photo_translation_history(created_at);
         """
         
         var errMsg: UnsafeMutablePointer<Int8>? = nil
@@ -286,6 +314,64 @@ public class DatabaseManager {
         }
     }
     
+    public func countWordsByLevel(_ level: String) -> Int {
+        let normalized: String
+        if let target = ToeicTarget(rawValue: level) {
+            normalized = target.rawValue
+        } else {
+            switch level {
+            case "Beginner", "550+": normalized = ToeicTarget.basic.rawValue
+            case "Intermediate", "750+": normalized = ToeicTarget.advanced.rawValue
+            case "Advanced", "860+": normalized = ToeicTarget.gold.rawValue
+            default: normalized = level
+            }
+        }
+        var count = 0
+        var statement: OpaquePointer? = nil
+        let query = "SELECT COUNT(*) FROM words WHERE level = ?;"
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, normalized, -1, SQLITE_TRANSIENT)
+            if sqlite3_step(statement) == SQLITE_ROW {
+                count = Int(sqlite3_column_int(statement, 0))
+            }
+        }
+        sqlite3_finalize(statement)
+        return count
+    }
+    
+    public func countUnlearnedWordsByLevel(_ level: String) -> Int {
+        let normalized: String
+        if let target = ToeicTarget(rawValue: level) {
+            normalized = target.rawValue
+        } else {
+            switch level {
+            case "Beginner", "550+": normalized = ToeicTarget.basic.rawValue
+            case "Intermediate", "750+": normalized = ToeicTarget.advanced.rawValue
+            case "Advanced", "860+": normalized = ToeicTarget.gold.rawValue
+            default: normalized = level
+            }
+        }
+        var count = 0
+        var statement: OpaquePointer? = nil
+        let query = "SELECT COUNT(*) FROM words WHERE level = ? AND learned = 0;"
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, normalized, -1, SQLITE_TRANSIENT)
+            if sqlite3_step(statement) == SQLITE_ROW {
+                count = Int(sqlite3_column_int(statement, 0))
+            }
+        }
+        sqlite3_finalize(statement)
+        return count
+    }
+    
+    public func isTierCompleted(level: String) -> Bool {
+        let total = countWordsByLevel(level)
+        let unlearned = countUnlearnedWordsByLevel(level)
+        return total > 0 && unlearned == 0
+    }
+    
     private func fetchWords(query: String, bindings: [String] = []) -> [Word] {
         var words: [Word] = []
         var statement: OpaquePointer? = nil
@@ -390,9 +476,9 @@ public class DatabaseManager {
             targetCount = limit
         } else if isPremium {
             let savedTarget = UserDefaults.standard.object(forKey: "premium_daily_target") as? Int ?? 10
-            targetCount = savedTarget == -1 ? 50 : savedTarget
+            targetCount = savedTarget == -1 ? 100 : savedTarget
         } else {
-            targetCount = 10
+            targetCount = DailyPracticeManager.getEffectiveDailyWordLimit(isPremium: false)
         }
         
         let today = getTodayDateString()
@@ -408,6 +494,10 @@ public class DatabaseManager {
         var selectedIds: [Int] = []
         if savedDate == today {
             selectedIds = UserDefaults.standard.array(forKey: idsKey) as? [Int] ?? []
+            if selectedIds.isEmpty && !isTierCompleted(level: targetLevel) {
+                UserDefaults.standard.removeObject(forKey: dateKey)
+                UserDefaults.standard.removeObject(forKey: idsKey)
+            }
         }
         
         var words: [Word] = []
@@ -419,6 +509,10 @@ public class DatabaseManager {
             let fetched = fetchWords(query: query, bindings: bindings)
             let dict = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0) })
             words = selectedIds.compactMap { dict[$0] }
+            if words.isEmpty && !isTierCompleted(level: targetLevel) {
+                UserDefaults.standard.removeObject(forKey: dateKey)
+                UserDefaults.standard.removeObject(forKey: idsKey)
+            }
         }
         
         if words.count < targetCount {
@@ -478,9 +572,25 @@ public class DatabaseManager {
             // When all words in targetLevel are learned, we do NOT pull words from other levels.
             // The tier completed state is displayed, and users can review via Review Center.
             
+            // Supplement if needed to ensure requested target count is fulfilled, but ONLY if tier is NOT completed
+            if words.count < targetCount && !isTierCompleted(level: targetLevel) {
+                let stillNeeded = targetCount - words.count
+                let extra = getWordsForQuizSupplement(excluding: selectedIdSet, count: stillNeeded)
+                words.append(contentsOf: extra)
+                for w in extra {
+                    selectedIdSet.insert(w.id)
+                }
+            }
+            
             // Save the stable daily selected word IDs without prematurely mutating SQLite
-            UserDefaults.standard.set(today, forKey: dateKey)
-            UserDefaults.standard.set(words.map { $0.id }, forKey: idsKey)
+            // Only non-empty word lists are persisted to prevent locking in an empty session
+            if !words.isEmpty {
+                UserDefaults.standard.set(today, forKey: dateKey)
+                UserDefaults.standard.set(words.map { $0.id }, forKey: idsKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: dateKey)
+                UserDefaults.standard.removeObject(forKey: idsKey)
+            }
         }
         
         if words.count > targetCount {
@@ -550,6 +660,10 @@ public class DatabaseManager {
     public func markTodayQuizCompleted() {
         let today = getTodayDateString()
         UserDefaults.standard.set(today, forKey: kTodayQuizCompletedDate)
+    }
+    
+    public func clearTodayQuizCompleted() {
+        UserDefaults.standard.removeObject(forKey: kTodayQuizCompletedDate)
     }
     
     public func isTodayLearningCompleted() -> Bool {
@@ -701,6 +815,54 @@ public class DatabaseManager {
         }
         sqlite3_finalize(statement)
         return distractors
+    }
+    
+    public func getWordsForQuizSupplement(excluding: Set<Int>, count: Int) -> [Word] {
+        guard count > 0 else { return [] }
+        
+        let prefs = PersonalizedOnboardingPreferences.shared
+        let rawLvl = UserDefaults.standard.string(forKey: "user_level") ?? prefs.recommendedLevel
+        let toeicTarget = ToeicTarget.from(rawString: rawLvl)
+        let targetLevel = toeicTarget.rawValue
+        
+        var words: [Word] = []
+        var excludeSet = excluding
+        
+        // 1. Try to fetch from current level first
+        if !excludeSet.isEmpty {
+            let placeholders = excludeSet.map { _ in "?" }.joined(separator: ",")
+            let query = "SELECT \(SELECT_FIELDS) FROM words WHERE id NOT IN (\(placeholders)) AND level = ? ORDER BY RANDOM() LIMIT ?;"
+            var bindings = excludeSet.map(String.init)
+            bindings.append(targetLevel)
+            bindings.append(String(count))
+            words = fetchWords(query: query, bindings: bindings)
+        } else {
+            let query = "SELECT \(SELECT_FIELDS) FROM words WHERE level = ? ORDER BY RANDOM() LIMIT ?;"
+            words = fetchWords(query: query, bindings: [targetLevel, String(count)])
+        }
+        
+        for w in words {
+            excludeSet.insert(w.id)
+        }
+        
+        // 2. If still needed, fallback to any words in the database
+        if words.count < count {
+            let stillNeeded = count - words.count
+            let fallbackWords: [Word]
+            if !excludeSet.isEmpty {
+                let placeholders = excludeSet.map { _ in "?" }.joined(separator: ",")
+                let query = "SELECT \(SELECT_FIELDS) FROM words WHERE id NOT IN (\(placeholders)) ORDER BY RANDOM() LIMIT ?;"
+                var bindings = excludeSet.map(String.init)
+                bindings.append(String(stillNeeded))
+                fallbackWords = fetchWords(query: query, bindings: bindings)
+            } else {
+                let query = "SELECT \(SELECT_FIELDS) FROM words ORDER BY RANDOM() LIMIT ?;"
+                fallbackWords = fetchWords(query: query, bindings: [String(stillNeeded)])
+            }
+            words.append(contentsOf: fallbackWords)
+        }
+        
+        return words
     }
     
     // MARK: - SM-2 Algorithm implementation
@@ -1258,6 +1420,399 @@ public class DatabaseManager {
             errorWords: errors,
             accuracy: accuracy,
             reviewDueCount: reviewDue
+        )
+    }
+    
+    // MARK: - User Saved Words (Personal Collection & Isolated SM-2)
+    
+    @discardableResult
+    public func saveUserWord(
+        word: String,
+        phonetic: String = "",
+        translation: String = "",
+        sourceSentence: String = "",
+        sourceTranslation: String = "",
+        toeicWordId: Int? = nil,
+        isToeicWord: Bool = false
+    ) -> UserSavedWord? {
+        let trimmedWord = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedWord.isEmpty else { return nil }
+        
+        // 1. Prevent duplicate collection (case-insensitive check)
+        let checkQuery = "SELECT id, word, phonetic, translation, source_sentence, source_translation, toeic_word_id, is_toeic_word, easiness_factor, interval_days, repetition_count, next_review_date, correct_count, wrong_count, created_at FROM user_saved_words WHERE LOWER(word) = LOWER(?);"
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, checkQuery, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, trimmedWord, -1, SQLITE_TRANSIENT)
+            if sqlite3_step(statement) == SQLITE_ROW {
+                let existing = parseUserSavedWord(statement: statement!)
+                sqlite3_finalize(statement)
+                return existing
+            }
+        }
+        sqlite3_finalize(statement)
+        
+        // 2. Insert new saved word
+        let today = getTodayDateString()
+        let nowString = ISO8601DateFormatter().string(from: Date())
+        let insertQuery = """
+        INSERT INTO user_saved_words (
+            word, phonetic, translation, source_sentence, source_translation, 
+            toeic_word_id, is_toeic_word, easiness_factor, interval_days, 
+            repetition_count, next_review_date, correct_count, wrong_count, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 2.5, 0, 0, ?, 0, 0, ?);
+        """
+        
+        if sqlite3_prepare_v2(db, insertQuery, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, trimmedWord, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 2, phonetic, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 3, translation, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 4, sourceSentence, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 5, sourceTranslation, -1, SQLITE_TRANSIENT)
+            if let tId = toeicWordId {
+                sqlite3_bind_int(statement, 6, Int32(tId))
+            } else {
+                sqlite3_bind_null(statement, 6)
+            }
+            sqlite3_bind_int(statement, 7, isToeicWord ? 1 : 0)
+            sqlite3_bind_text(statement, 8, today, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 9, nowString, -1, SQLITE_TRANSIENT)
+            
+            if sqlite3_step(statement) == SQLITE_DONE {
+                let lastId = Int(sqlite3_last_insert_rowid(db))
+                sqlite3_finalize(statement)
+                return UserSavedWord(
+                    id: lastId,
+                    word: trimmedWord,
+                    phonetic: phonetic,
+                    translation: translation,
+                    sourceSentence: sourceSentence,
+                    sourceTranslation: sourceTranslation,
+                    toeicWordId: toeicWordId,
+                    isToeicWord: isToeicWord,
+                    easinessFactor: 2.5,
+                    intervalDays: 0,
+                    repetitionCount: 0,
+                    nextReviewDate: today,
+                    correctCount: 0,
+                    wrongCount: 0,
+                    createdAt: nowString
+                )
+            }
+        }
+        sqlite3_finalize(statement)
+        return nil
+    }
+    
+    @discardableResult
+    public func removeUserSavedWord(id: Int) -> Bool {
+        let deleteQuery = "DELETE FROM user_saved_words WHERE id = ?;"
+        var statement: OpaquePointer? = nil
+        var success = false
+        if sqlite3_prepare_v2(db, deleteQuery, -1, &statement, nil) == SQLITE_OK {
+            sqlite3_bind_int(statement, 1, Int32(id))
+            success = (sqlite3_step(statement) == SQLITE_DONE)
+        }
+        sqlite3_finalize(statement)
+        return success
+    }
+    
+    @discardableResult
+    public func removeUserSavedWord(word: String) -> Bool {
+        let trimmedWord = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedWord.isEmpty else { return false }
+        let deleteQuery = "DELETE FROM user_saved_words WHERE LOWER(word) = LOWER(?);"
+        var statement: OpaquePointer? = nil
+        var success = false
+        if sqlite3_prepare_v2(db, deleteQuery, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, trimmedWord, -1, SQLITE_TRANSIENT)
+            success = (sqlite3_step(statement) == SQLITE_DONE)
+        }
+        sqlite3_finalize(statement)
+        return success
+    }
+    
+    public func isWordSaved(word: String) -> Bool {
+        let trimmedWord = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedWord.isEmpty else { return false }
+        let query = "SELECT COUNT(*) FROM user_saved_words WHERE LOWER(word) = LOWER(?);"
+        var statement: OpaquePointer? = nil
+        var count = 0
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, trimmedWord, -1, SQLITE_TRANSIENT)
+            if sqlite3_step(statement) == SQLITE_ROW {
+                count = Int(sqlite3_column_int(statement, 0))
+            }
+        }
+        sqlite3_finalize(statement)
+        return count > 0
+    }
+    
+    public func getAllSavedWords() -> [UserSavedWord] {
+        let query = "SELECT id, word, phonetic, translation, source_sentence, source_translation, toeic_word_id, is_toeic_word, easiness_factor, interval_days, repetition_count, next_review_date, correct_count, wrong_count, created_at FROM user_saved_words ORDER BY id DESC;"
+        return fetchUserSavedWords(query: query)
+    }
+    
+    public func searchSavedWords(query: String) -> [UserSavedWord] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return getAllSavedWords() }
+        let pattern = "%\(trimmed)%"
+        let sql = """
+        SELECT id, word, phonetic, translation, source_sentence, source_translation, toeic_word_id, is_toeic_word, easiness_factor, interval_days, repetition_count, next_review_date, correct_count, wrong_count, created_at 
+        FROM user_saved_words 
+        WHERE word LIKE ? OR translation LIKE ? OR source_sentence LIKE ? 
+        ORDER BY id DESC;
+        """
+        var statement: OpaquePointer? = nil
+        var results: [UserSavedWord] = []
+        if sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, pattern, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 2, pattern, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 3, pattern, -1, SQLITE_TRANSIENT)
+            while sqlite3_step(statement) == SQLITE_ROW {
+                results.append(parseUserSavedWord(statement: statement!))
+            }
+        }
+        sqlite3_finalize(statement)
+        return results
+    }
+    
+    public func getSavedWordsDueForReview() -> [UserSavedWord] {
+        let today = getTodayDateString()
+        let query = "SELECT id, word, phonetic, translation, source_sentence, source_translation, toeic_word_id, is_toeic_word, easiness_factor, interval_days, repetition_count, next_review_date, correct_count, wrong_count, created_at FROM user_saved_words WHERE next_review_date <= ? ORDER BY next_review_date ASC, id ASC;"
+        var statement: OpaquePointer? = nil
+        var results: [UserSavedWord] = []
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, today, -1, SQLITE_TRANSIENT)
+            while sqlite3_step(statement) == SQLITE_ROW {
+                results.append(parseUserSavedWord(statement: statement!))
+            }
+        }
+        sqlite3_finalize(statement)
+        return results
+    }
+    
+    public func getSavedWordsDueCount() -> Int {
+        let today = getTodayDateString()
+        let query = "SELECT COUNT(*) FROM user_saved_words WHERE next_review_date <= ?;"
+        var statement: OpaquePointer? = nil
+        var count = 0
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, today, -1, SQLITE_TRANSIENT)
+            if sqlite3_step(statement) == SQLITE_ROW {
+                count = Int(sqlite3_column_int(statement, 0))
+            }
+        }
+        sqlite3_finalize(statement)
+        return count
+    }
+    
+    @discardableResult
+    public func updateUserSavedWordSM2(savedWordId: Int, isCorrect: Bool) -> UserSavedWord? {
+        var ef = 2.5
+        var interval = 0
+        var repCount = 0
+        
+        let selectQuery = "SELECT easiness_factor, interval_days, repetition_count FROM user_saved_words WHERE id = ?;"
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, selectQuery, -1, &statement, nil) == SQLITE_OK {
+            sqlite3_bind_int(statement, 1, Int32(savedWordId))
+            if sqlite3_step(statement) == SQLITE_ROW {
+                ef = sqlite3_column_double(statement, 0)
+                interval = Int(sqlite3_column_int(statement, 1))
+                repCount = Int(sqlite3_column_int(statement, 2))
+            }
+        }
+        sqlite3_finalize(statement)
+        
+        // Exact SM-2 algorithm matching standard:
+        let q = isCorrect ? 4 : 1
+        if q < 3 {
+            repCount = 0
+            interval = 1
+        } else {
+            if repCount == 0 {
+                interval = 1
+            } else if repCount == 1 {
+                interval = 6
+            } else {
+                interval = Int(round(Double(interval) * ef))
+            }
+            repCount += 1
+        }
+        
+        let qDouble = Double(q)
+        ef = ef + (0.1 - (5.0 - qDouble) * (0.08 + (5.0 - qDouble) * 0.02))
+        if ef < 1.3 {
+            ef = 1.3
+        }
+        
+        let nextDate = calculateNextReviewDate(afterDays: interval)
+        
+        let updateQuery = """
+        UPDATE user_saved_words SET 
+            easiness_factor = ?, 
+            interval_days = ?, 
+            repetition_count = ?, 
+            next_review_date = ?,
+            correct_count = correct_count + ?,
+            wrong_count = wrong_count + ?
+        WHERE id = ?;
+        """
+        if sqlite3_prepare_v2(db, updateQuery, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_double(statement, 1, ef)
+            sqlite3_bind_int(statement, 2, Int32(interval))
+            sqlite3_bind_int(statement, 3, Int32(repCount))
+            sqlite3_bind_text(statement, 4, nextDate, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_int(statement, 5, isCorrect ? 1 : 0)
+            sqlite3_bind_int(statement, 6, isCorrect ? 0 : 1)
+            sqlite3_bind_int(statement, 7, Int32(savedWordId))
+            
+            if sqlite3_step(statement) != SQLITE_DONE {
+                print("Failed to update SM-2 for user saved word \(savedWordId)")
+            }
+        }
+        sqlite3_finalize(statement)
+        
+        // Return updated word
+        let fetchQuery = "SELECT id, word, phonetic, translation, source_sentence, source_translation, toeic_word_id, is_toeic_word, easiness_factor, interval_days, repetition_count, next_review_date, correct_count, wrong_count, created_at FROM user_saved_words WHERE id = ?;"
+        if sqlite3_prepare_v2(db, fetchQuery, -1, &statement, nil) == SQLITE_OK {
+            sqlite3_bind_int(statement, 1, Int32(savedWordId))
+            if sqlite3_step(statement) == SQLITE_ROW {
+                let updated = parseUserSavedWord(statement: statement!)
+                sqlite3_finalize(statement)
+                return updated
+            }
+        }
+        sqlite3_finalize(statement)
+        return nil
+    }
+    
+    // MARK: - Photo Translation History
+    
+    @discardableResult
+    public func addPhotoTranslationHistory(originalText: String, translatedText: String) -> PhotoTranslationHistoryItem? {
+        let trimmedOrig = originalText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedTrans = translatedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedOrig.isEmpty else { return nil }
+        
+        let nowString = ISO8601DateFormatter().string(from: Date())
+        let insertQuery = "INSERT INTO photo_translation_history (original_text, translated_text, created_at) VALUES (?, ?, ?);"
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, insertQuery, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, trimmedOrig, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 2, trimmedTrans, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 3, nowString, -1, SQLITE_TRANSIENT)
+            
+            if sqlite3_step(statement) == SQLITE_DONE {
+                let lastId = Int(sqlite3_last_insert_rowid(db))
+                sqlite3_finalize(statement)
+                return PhotoTranslationHistoryItem(
+                    id: lastId,
+                    originalText: trimmedOrig,
+                    translatedText: trimmedTrans,
+                    createdAt: nowString
+                )
+            }
+        }
+        sqlite3_finalize(statement)
+        return nil
+    }
+    
+    public func getPhotoTranslationHistory() -> [PhotoTranslationHistoryItem] {
+        let query = "SELECT id, original_text, translated_text, created_at FROM photo_translation_history ORDER BY id DESC;"
+        var statement: OpaquePointer? = nil
+        var items: [PhotoTranslationHistoryItem] = []
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let id = Int(sqlite3_column_int(statement, 0))
+                let orig = String(cString: sqlite3_column_text(statement, 1))
+                let trans = String(cString: sqlite3_column_text(statement, 2))
+                let date = String(cString: sqlite3_column_text(statement, 3))
+                items.append(PhotoTranslationHistoryItem(id: id, originalText: orig, translatedText: trans, createdAt: date))
+            }
+        }
+        sqlite3_finalize(statement)
+        return items
+    }
+    
+    @discardableResult
+    public func deletePhotoTranslationHistory(id: Int) -> Bool {
+        let query = "DELETE FROM photo_translation_history WHERE id = ?;"
+        var statement: OpaquePointer? = nil
+        var success = false
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            sqlite3_bind_int(statement, 1, Int32(id))
+            success = (sqlite3_step(statement) == SQLITE_DONE)
+        }
+        sqlite3_finalize(statement)
+        return success
+    }
+    
+    @discardableResult
+    public func clearAllPhotoTranslationHistory() -> Bool {
+        let query = "DELETE FROM photo_translation_history;"
+        var errMsg: UnsafeMutablePointer<Int8>? = nil
+        return sqlite3_exec(db, query, nil, nil, &errMsg) == SQLITE_OK
+    }
+    
+    private func fetchUserSavedWords(query: String) -> [UserSavedWord] {
+        var statement: OpaquePointer? = nil
+        var words: [UserSavedWord] = []
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            while sqlite3_step(statement) == SQLITE_ROW {
+                words.append(parseUserSavedWord(statement: statement!))
+            }
+        }
+        sqlite3_finalize(statement)
+        return words
+    }
+    
+    private func parseUserSavedWord(statement: OpaquePointer) -> UserSavedWord {
+        let id = Int(sqlite3_column_int(statement, 0))
+        let word = String(cString: sqlite3_column_text(statement, 1))
+        let phonetic = sqlite3_column_text(statement, 2).map { String(cString: $0) } ?? ""
+        let translation = sqlite3_column_text(statement, 3).map { String(cString: $0) } ?? ""
+        let srcSent = sqlite3_column_text(statement, 4).map { String(cString: $0) } ?? ""
+        let srcTrans = sqlite3_column_text(statement, 5).map { String(cString: $0) } ?? ""
+        
+        var toeicId: Int? = nil
+        if sqlite3_column_type(statement, 6) != SQLITE_NULL {
+            toeicId = Int(sqlite3_column_int(statement, 6))
+        }
+        let isToeic = sqlite3_column_int(statement, 7) == 1
+        let ef = sqlite3_column_double(statement, 8)
+        let interval = Int(sqlite3_column_int(statement, 9))
+        let rep = Int(sqlite3_column_int(statement, 10))
+        let nextReview = sqlite3_column_text(statement, 11).map { String(cString: $0) } ?? ""
+        let correct = Int(sqlite3_column_int(statement, 12))
+        let wrong = Int(sqlite3_column_int(statement, 13))
+        let createdAt = sqlite3_column_text(statement, 14).map { String(cString: $0) } ?? ""
+        
+        return UserSavedWord(
+            id: id,
+            word: word,
+            phonetic: phonetic,
+            translation: translation,
+            sourceSentence: srcSent,
+            sourceTranslation: srcTrans,
+            toeicWordId: toeicId,
+            isToeicWord: isToeic,
+            easinessFactor: ef,
+            intervalDays: interval,
+            repetitionCount: rep,
+            nextReviewDate: nextReview,
+            correctCount: correct,
+            wrongCount: wrong,
+            createdAt: createdAt
         )
     }
 }

@@ -175,3 +175,73 @@ public struct Word: Identifiable, Codable, Hashable {
         self.partOfSpeech = partOfSpeech
     }
 }
+
+// MARK: - Personal Saved Word Model (Isolated from TOEIC Progress)
+
+public struct UserSavedWord: Identifiable, Codable, Hashable {
+    public let id: Int
+    public let word: String
+    public let phonetic: String
+    public let translation: String
+    public let sourceSentence: String
+    public let sourceTranslation: String
+    public let toeicWordId: Int?
+    public let isToeicWord: Bool
+    public var easinessFactor: Double
+    public var intervalDays: Int
+    public var repetitionCount: Int
+    public var nextReviewDate: String
+    public var correctCount: Int
+    public var wrongCount: Int
+    public let createdAt: String
+    
+    public init(
+        id: Int,
+        word: String,
+        phonetic: String = "",
+        translation: String = "",
+        sourceSentence: String = "",
+        sourceTranslation: String = "",
+        toeicWordId: Int? = nil,
+        isToeicWord: Bool = false,
+        easinessFactor: Double = 2.5,
+        intervalDays: Int = 0,
+        repetitionCount: Int = 0,
+        nextReviewDate: String,
+        correctCount: Int = 0,
+        wrongCount: Int = 0,
+        createdAt: String
+    ) {
+        self.id = id
+        self.word = word
+        self.phonetic = phonetic
+        self.translation = translation
+        self.sourceSentence = sourceSentence
+        self.sourceTranslation = sourceTranslation
+        self.toeicWordId = toeicWordId
+        self.isToeicWord = isToeicWord
+        self.easinessFactor = easinessFactor
+        self.intervalDays = intervalDays
+        self.repetitionCount = repetitionCount
+        self.nextReviewDate = nextReviewDate
+        self.correctCount = correctCount
+        self.wrongCount = wrongCount
+        self.createdAt = createdAt
+    }
+}
+
+// MARK: - Photo Translation History Model
+
+public struct PhotoTranslationHistoryItem: Identifiable, Codable, Hashable {
+    public let id: Int
+    public let originalText: String
+    public let translatedText: String
+    public let createdAt: String
+    
+    public init(id: Int, originalText: String, translatedText: String, createdAt: String) {
+        self.id = id
+        self.originalText = originalText
+        self.translatedText = translatedText
+        self.createdAt = createdAt
+    }
+}

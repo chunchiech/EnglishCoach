@@ -5,6 +5,7 @@ public struct LibraryView: View {
     @State private var searchText = ""
     @State private var selectedWord: Word? = nil
     @State private var showPaywall = false
+    @State private var showPhotoTranslation = false
     
     @StateObject private var premiumManager = PremiumManager.shared
     
@@ -40,6 +41,13 @@ public struct LibraryView: View {
             }
             .navigationTitle("單字庫")
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: { showPhotoTranslation = true }) {
+                        Image(systemName: "camera.viewfinder")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(.purple)
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if !premiumManager.isPremium {
                         Button(action: { showPaywall = true }) {
@@ -63,6 +71,9 @@ public struct LibraryView: View {
             }
             .sheet(isPresented: $showPaywall) {
                 PremiumView()
+            }
+            .sheet(isPresented: $showPhotoTranslation) {
+                PhotoTranslationView()
             }
             .onAppear {
                 loadAllWords()
