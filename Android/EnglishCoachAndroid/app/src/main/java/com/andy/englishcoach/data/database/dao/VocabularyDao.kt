@@ -91,6 +91,14 @@ interface VocabularyDao {
     """)
     fun getUnlearnedWords(level: String): List<VocabularyEntity>
 
+    @Query("""
+        SELECT COUNT(*) FROM words
+        LEFT JOIN word_progress ON words.word = word_progress.word
+        WHERE (word_progress.learned IS NULL OR word_progress.learned = 0)
+          AND words.level = :level
+    """)
+    fun countUnlearnedWordsByLevel(level: String): Int
+
     @Query("SELECT DISTINCT translation FROM words WHERE translation != :correctTranslation AND level = :level ORDER BY RANDOM() LIMIT :count")
     fun getRandomDistractorsByLevel(correctTranslation: String, level: String, count: Int = 3): List<String>
 

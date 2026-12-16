@@ -3,7 +3,8 @@ package com.andy.englishcoach.billing
 /**
  * Policy governing selectable daily learning targets.
  * Free users are restricted to 10 questions/day.
- * Premium users can select: 5, 10, 20, 30, 50, 100, Unlimited (-1).
+ * Premium users can select: 5, 10, 20, 30, 50, 100.
+ * Aligns with iOS EnglishCoach specification (deprecated Unlimited (-1) migrated to 100).
  */
 sealed interface DailyTargetPolicy {
     val allowedTargets: List<Int>
@@ -19,14 +20,20 @@ sealed interface DailyTargetPolicy {
     }
 
     data object Premium : DailyTargetPolicy {
+        @Deprecated("Unlimited target (-1) has been deprecated and migrated to 100.")
         const val UNLIMITED = -1
-        override val allowedTargets: List<Int> = listOf(5, 10, 20, 30, 50, 100, UNLIMITED)
+        override val allowedTargets: List<Int> = listOf(5, 10, 20, 30, 50, 100)
         override val defaultTarget: Int = 10
         override fun isTargetAllowed(target: Int): Boolean = target in allowedTargets
-        override fun coerceTarget(target: Int): Int = if (isTargetAllowed(target)) target else defaultTarget
+        override fun coerceTarget(target: Int): Int = when (target) {
+            UNLIMITED, 200, 300 -> 100
+            in allowedTargets -> target
+            else -> defaultTarget
+        }
     }
 
     companion object {
+        @Deprecated("Unlimited target (-1) has been deprecated and migrated to 100.")
         const val UNLIMITED_TARGET = -1
 
         fun forEntitlement(entitlement: PremiumEntitlement): DailyTargetPolicy {
@@ -38,7 +45,7 @@ sealed interface DailyTargetPolicy {
         }
 
         fun formatTargetLabel(target: Int): String {
-            return if (target == UNLIMITED_TARGET) "無限題 (Unlimited)" else "${target} 題"
+            return "${target} 題"
         }
     }
 }

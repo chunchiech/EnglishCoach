@@ -104,7 +104,8 @@ object GooglePlayProductDetailsMapper {
     }
 
     /**
-     * Maps subscription product data, inspecting subscriptionOffers for pricing phases and trials.
+     * Maps subscription product data, inspecting subscriptionOffers for standard recurring base pricing.
+     * Free trial offers are bypassed in favor of standard recurring base plans.
      */
     fun mapSubscriptionData(
         data: GooglePlayProductData,
@@ -112,34 +113,13 @@ object GooglePlayProductDetailsMapper {
     ): PremiumProductInfo {
         val offers = data.subscriptionOffers
 
-        // 1. Priority: look for an offer containing a free trial phase (price = 0)
-        val trialOffer = offers.firstOrNull { offer ->
-            offer.pricingPhases.any { it.priceAmountMicros == 0L }
-        }
+        // Priority: select standard base recurring offer (no 0-cost free trial phase)
+        val standardOffer = offers.firstOrNull { offer ->
+            offer.pricingPhases.none { it.priceAmountMicros == 0L }
+        } ?: offers.firstOrNull()
 
-        if (trialOffer != null) {
-            val trialPhase = trialOffer.pricingPhases.firstOrNull { it.priceAmountMicros == 0L }
-            val recurringPhase = trialOffer.pricingPhases.firstOrNull { it.priceAmountMicros > 0L }
-            val trialDays = parseIsoPeriodToDays(trialPhase?.billingPeriod) ?: product.freeTrialDays
-
-            return PremiumProductInfo(
-                product = product,
-                productId = data.productId,
-                title = product.title,
-                displayPrice = recurringPhase?.formattedPrice ?: product.displayPrice,
-                billingPeriod = product.billingPeriod,
-                type = PremiumProductType.SUBSCRIPTION,
-                hasFreeTrial = true,
-                freeTrialDays = trialDays,
-                description = product.description,
-                currencyCode = recurringPhase?.priceCurrencyCode ?: "TWD",
-                offerToken = trialOffer.offerToken
-            )
-        }
-
-        // 2. Standard base plan without trial
-        val defaultOffer = offers.firstOrNull()
-        val standardPhase = defaultOffer?.pricingPhases?.firstOrNull()
+        val standardPhase = standardOffer?.pricingPhases?.firstOrNull { it.priceAmountMicros > 0L }
+            ?: standardOffer?.pricingPhases?.firstOrNull()
 
         return PremiumProductInfo(
             product = product,
@@ -152,7 +132,7 @@ object GooglePlayProductDetailsMapper {
             freeTrialDays = 0,
             description = product.description,
             currencyCode = standardPhase?.priceCurrencyCode ?: "TWD",
-            offerToken = defaultOffer?.offerToken
+            offerToken = standardOffer?.offerToken
         )
     }
 

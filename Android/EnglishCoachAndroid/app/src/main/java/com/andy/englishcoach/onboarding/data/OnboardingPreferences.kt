@@ -41,6 +41,9 @@ interface OnboardingPreferences {
     fun moveScenarioUp(id: String): List<String>
     fun moveScenarioDown(id: String): List<String>
     fun getScenarioDisplayText(): String?
+
+    fun hasSeenOnboardingPaywall(): Boolean
+    fun setHasSeenOnboardingPaywall(seen: Boolean)
 }
 
 /**
@@ -57,6 +60,7 @@ class SharedPreferencesOnboardingPreferences(
 
         const val KEY_ONBOARDING_COMPLETED = "hasCompletedPersonalizedOnboarding"
         const val KEY_NOTIFICATION_ONBOARDING_COMPLETED = "hasCompletedNotificationOnboarding"
+        const val KEY_HAS_SEEN_ONBOARDING_PAYWALL = "hasSeenOnboardingPaywall"
         const val KEY_SELECTED_SCENARIOS = "userSelectedLearningScenarios"
         const val KEY_TARGET_SCORE = "userToeicTargetScore"
         const val KEY_PLACEMENT_SCORE = "userPlacementTestScore"
@@ -106,6 +110,14 @@ class SharedPreferencesOnboardingPreferences(
                 .remove(KEY_NOTIFICATION_ONBOARDING_COMPLETED)
                 .apply()
         }
+    }
+
+    override fun hasSeenOnboardingPaywall(): Boolean {
+        return onboardingPrefs.getBoolean(KEY_HAS_SEEN_ONBOARDING_PAYWALL, false)
+    }
+
+    override fun setHasSeenOnboardingPaywall(seen: Boolean) {
+        onboardingPrefs.edit().putBoolean(KEY_HAS_SEEN_ONBOARDING_PAYWALL, seen).apply()
     }
 
     override fun isReminderEnabled(): Boolean {
@@ -248,6 +260,12 @@ class InMemoryOnboardingPreferences : OnboardingPreferences {
     override fun isOnboardingCompleted(): Boolean = onboardingCompleted
     override fun setOnboardingCompleted(completed: Boolean) {
         onboardingCompleted = completed
+    }
+
+    private var hasSeenOnboardingPaywallState: Boolean = false
+    override fun hasSeenOnboardingPaywall(): Boolean = hasSeenOnboardingPaywallState
+    override fun setHasSeenOnboardingPaywall(seen: Boolean) {
+        hasSeenOnboardingPaywallState = seen
     }
 
     override fun isReminderEnabled(): Boolean = reminderEnabled

@@ -15,6 +15,13 @@ object VocabularyDatabaseInitializer {
     const val EXPECTED_WORD_COUNT = 3600
 
     /**
+     * Checks whether the database has been initialized with vocabulary words.
+     */
+    fun isDatabaseReady(database: EnglishCoachDatabase): Boolean {
+        return database.vocabularyDao().countWords() > 0
+    }
+
+    /**
      * Initializes the database from assets/toeic_3600.csv if the database does not already contain words.
      * @return true if initialization took place, false if already populated.
      */

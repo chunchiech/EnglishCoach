@@ -383,7 +383,7 @@ class ReviewRepositoryTest {
         assertEquals(1, updated.correctCount)
     }
 
-    // N. Quota behavior
+    // N. Quota behavior (Review Center is free and does NOT consume Daily Learning quota)
     @Test
     fun testQuotaBehavior() {
         val words = db.vocabularyDao().getWordsByLevel("toeic_basic").take(5)
@@ -393,7 +393,7 @@ class ReviewRepositoryTest {
             )
         }
 
-        // 1. Browsing does NOT consume quota
+        // 1. Browsing does NOT consume daily learning quota
         val initialQuota = reviewRepo.getRemainingQuota(today)
         assertEquals(10, initialQuota)
         reviewRepo.getReviewWords(today)
@@ -401,21 +401,23 @@ class ReviewRepositoryTest {
         reviewRepo.getReviewWordItems(today)
         assertEquals(10, reviewRepo.getRemainingQuota(today))
 
-        // 2. Committing quiz consumes quota
-        val questions = reviewRepo.generateReviewQuiz(today, limit = 5, randomSeed = 1L)
+        // 2. Committing Review Quiz (default consumeDailyQuota = false) does NOT pollute daily learning quota
+        val questions = reviewRepo.generateReviewQuiz(today, limit = 5, randomSeed = 1L, enforceQuota = false)
         val answers = questions.map { QuizAnswer(it.index, it.word, it.correctOption, true) }
         reviewRepo.commitReviewQuizSession(answers)
 
-        assertEquals(5, reviewRepo.getRemainingQuota(today))
+        assertEquals(10, reviewRepo.getRemainingQuota(today))
         assertFalse(reviewRepo.isDailyLimitReached(today))
 
-        // 3. Complete remaining quota
-        reviewRepo.commitReviewQuizSession(answers)
+        // 3. Explicit legacy quota consumption path still works when consumeDailyQuota = true
+        reviewRepo.commitReviewQuizSession(answers, consumeDailyQuota = true)
+        assertEquals(5, reviewRepo.getRemainingQuota(today))
+        reviewRepo.commitReviewQuizSession(answers, consumeDailyQuota = true)
         assertEquals(0, reviewRepo.getRemainingQuota(today))
         assertTrue(reviewRepo.isDailyLimitReached(today))
 
-        // 4. When quota reached, generateReviewQuiz returns empty list
-        val blockedQuestions = reviewRepo.generateReviewQuiz(today, limit = 5)
+        // 4. When quota reached and enforceQuota = true, generateReviewQuiz returns empty list
+        val blockedQuestions = reviewRepo.generateReviewQuiz(today, limit = 5, enforceQuota = true)
         assertTrue(blockedQuestions.isEmpty())
     }
 
@@ -480,7 +482,8 @@ class ReviewRepositoryTest {
         assertEquals(1, p!!.correctCount)
         assertEquals(1, p.wrongCount)
         assertEquals(tomorrow, p.nextReviewDate)
-        assertEquals(9, newRepo.getRemainingQuota(today))
+        // Review quiz is free and must not deduct daily learning quota
+        assertEquals(10, newRepo.getRemainingQuota(today))
     }
 
     // R. iOS parity vectors

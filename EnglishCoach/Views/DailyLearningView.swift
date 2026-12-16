@@ -9,8 +9,11 @@ public struct DailyLearningView: View {
     @State private var showCompletionView = false
     @State private var showPaywall = false
     @State private var isLoading = true
+    @State private var isTierCompleted = false
+    @State private var errorMessage: String? = nil
     @AppStorage("hasSeenLearningGuide") private var hasSeenLearningGuide = false
     @State private var showLearningGuide = false
+    @State private var autoSpokenSentenceForIndex = -1
     
     @StateObject private var premiumManager = PremiumManager.shared
     @StateObject private var practiceManager = DailyPracticeManager.shared
@@ -28,10 +31,12 @@ public struct DailyLearningView: View {
     
     public var onComplete: () -> Void
     public var onStartQuiz: (() -> Void)?
+    public var initialIndex: Int?
     
-    public init(onComplete: @escaping () -> Void, onStartQuiz: (() -> Void)? = nil) {
+    public init(onComplete: @escaping () -> Void = {}, onStartQuiz: (() -> Void)? = nil, initialIndex: Int? = nil) {
         self.onComplete = onComplete
         self.onStartQuiz = onStartQuiz
+        self.initialIndex = initialIndex
     }
     
     public var body: some View {
@@ -49,8 +54,14 @@ public struct DailyLearningView: View {
                             .foregroundColor(.secondary)
                             .padding(.top, 16)
                     }
-                } else if words.isEmpty {
+                } else if !hasSeenLearningGuide {
+                    learningGuideScreen
+                } else if isTierCompleted {
                     tierCompletedScreen
+                } else if let error = errorMessage, words.isEmpty {
+                    retryScreen(message: error)
+                } else if words.isEmpty {
+                    retryScreen(message: "暫無可學習的單字，請重試")
                 } else if showCompletionView {
                     completionScreen
                 } else {
@@ -125,11 +136,13 @@ public struct DailyLearningView: View {
                         HStack(spacing: 16) {
                             // Back Button
                             Button(action: {
+                                SoundPlayer.shared.stopSpeaking(reason: "Back button tapped")
                                 if currentIndex > 0 {
                                     withAnimation(.easeInOut) {
                                         currentIndex -= 1
                                         isCardFlipped = false
                                     }
+                                    speakCurrentWord()
                                 }
                             }) {
                                 HStack {
@@ -175,7 +188,6 @@ public struct DailyLearningView: View {
                             } else {
                                 Button(action: {
                                     handleNext()
-                                    isCardFlipped = false
                                 }) {
                                     HStack {
                                         Text(currentIndex == words.count - 1 ? "完成" : "下一題 →")
@@ -209,35 +221,165 @@ public struct DailyLearningView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("離開") {
+                        SoundPlayer.shared.stopSpeaking(reason: "Leave button tapped")
                         onComplete()
                         dismiss()
                     }
                     .foregroundColor(.purple)
                 }
-            }
-            .onAppear {
-                loadWords()
-                if !hasSeenLearningGuide {
-                    showLearningGuide = true
+                
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        showLearningGuide = true
+                    }) {
+                        Image(systemName: "questionmark.circle")
+                            .font(.system(size: 16))
+                            .foregroundColor(.purple)
+                    }
                 }
             }
-            .sheet(isPresented: $showLearningGuide, onDismiss: {
-                hasSeenLearningGuide = true
-            }) {
+            .onAppear {
+                UserDefaults.standard.set(true, forKey: "isDailyLearningActive")
+                loadWords()
+            }
+            .onDisappear {
+                UserDefaults.standard.set(false, forKey: "isDailyLearningActive")
+                SoundPlayer.shared.stopSpeaking(reason: "DailyLearningView onDisappear")
+            }
+            .sheet(isPresented: $showLearningGuide) {
                 learningGuideSheet
             }
             .sheet(isPresented: $showPaywall) {
                 PremiumView()
+            }
+            .onChange(of: premiumManager.isPremium) { isPrem in
+                if isPrem {
+                    reloadWordsAfterPremiumUpgrade()
+                }
+            }
+            .onChange(of: isCardFlipped) { flipped in
+                if flipped {
+                    speakCurrentExampleIfNeeded()
+                } else {
+                    SoundPlayer.shared.stopSpeaking(onlyIfKind: .example, reason: "Card flipped back to front")
+                }
             }
         }
     }
     
     private func loadWords() {
         isLoading = true
+        errorMessage = nil
         practiceManager.checkAndResetDailyIfNeeded()
-        words = DatabaseManager.shared.getTodayWords(isPremium: premiumManager.isPremium)
-        currentIndex = 0
+        
+        let rawLvl = UserDefaults.standard.string(forKey: "user_level") ?? onboardingPrefs.recommendedLevel
+        let targetLevel = ToeicTarget.from(rawString: rawLvl).rawValue
+        
+        let isCompleted = DatabaseManager.shared.isTierCompleted(level: targetLevel)
+        self.isTierCompleted = isCompleted
+        
+        var fetchedWords = DatabaseManager.shared.getTodayWords(isPremium: premiumManager.isPremium)
+        if fetchedWords.isEmpty && !isCompleted {
+            // Unlearned words remain in this level, but cache was empty or invalid: clear cache and retry
+            DatabaseManager.shared.clearTodayWordsCache(for: targetLevel)
+            fetchedWords = DatabaseManager.shared.getTodayWords(isPremium: premiumManager.isPremium)
+        }
+        
+        words = fetchedWords
+        
+        if fetchedWords.isEmpty && !isCompleted {
+            errorMessage = "今日單字載入失敗，請點擊重試"
+        }
+        
+        if DatabaseManager.shared.isTodayLearningCompleted() {
+            practiceManager.markAllDailyWordsCompleted()
+        }
+        if let initIdx = initialIndex, initIdx >= 0, initIdx < words.count {
+            currentIndex = initIdx
+        } else {
+            currentIndex = min(practiceManager.todayCompletedWordsCount, max(0, words.count - 1))
+        }
         isLoading = false
+        if hasSeenLearningGuide && !words.isEmpty && !showCompletionView {
+            speakCurrentWord()
+        }
+    }
+    
+    @ViewBuilder
+    private func retryScreen(message: String) -> some View {
+        VStack(spacing: 24) {
+            Spacer()
+            
+            ZStack {
+                Circle()
+                    .fill(Color.orange.opacity(0.12))
+                    .frame(width: 100, height: 100)
+                
+                Image(systemName: "arrow.clockwise.circle.fill")
+                    .font(.system(size: 54))
+                    .foregroundColor(.orange)
+            }
+            
+            VStack(spacing: 12) {
+                Text("單字載入未完成")
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundColor(.primary)
+                
+                Text(message)
+                    .font(.system(size: 15))
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+            
+            Spacer()
+            
+            VStack(spacing: 12) {
+                Button(action: {
+                    loadWords()
+                }) {
+                    Text("重新載入單字 ➜")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(
+                            LinearGradient(
+                                colors: [.purple, .blue],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(16)
+                        .shadow(color: Color.purple.opacity(0.3), radius: 8, x: 0, y: 4)
+                }
+                
+                Button(action: {
+                    dismiss()
+                }) {
+                    Text("返回首頁")
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundColor(.secondary)
+                        .padding(.vertical, 8)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+    }
+    
+    private func reloadWordsAfterPremiumUpgrade() {
+        let previousCount = words.count
+        let updatedWords = DatabaseManager.shared.getTodayWords(isPremium: true)
+        words = updatedWords
+        if updatedWords.count > previousCount {
+            // Reset today's learning completed flag so the user can continue learning words 6-10
+            UserDefaults.standard.removeObject(forKey: "today_learning_completed_date")
+            showCompletionView = false
+            isCardFlipped = false
+            currentIndex = min(previousCount, updatedWords.count - 1)
+            speakCurrentWord()
+        }
     }
     
     @ViewBuilder
@@ -317,15 +459,39 @@ public struct DailyLearningView: View {
         }
     }
     
+    private func speakCurrentWord() {
+        guard !words.isEmpty, currentIndex >= 0, currentIndex < words.count else { return }
+        autoSpokenSentenceForIndex = -1
+        let currentWord = words[currentIndex]
+        SoundPlayer.shared.speakCurrentWord(currentWord.word, wordId: String(currentWord.id))
+    }
+    
+    private func speakCurrentExampleIfNeeded() {
+        guard !words.isEmpty, currentIndex >= 0, currentIndex < words.count else { return }
+        guard autoSpokenSentenceForIndex != currentIndex else { return }
+        autoSpokenSentenceForIndex = currentIndex
+        let currentWord = words[currentIndex]
+        let example = currentWord.example.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
+        guard !example.isEmpty else { return }
+        SoundPlayer.shared.speakCurrentExample(example, wordId: String(currentWord.id))
+    }
+    
     private func handleNext() {
         guard currentIndex < words.count else { return }
+        
+        SoundPlayer.shared.stopSpeaking(reason: "Navigating to next card")
+        practiceManager.recordCompletedWordCard(index: currentIndex)
         
         if currentIndex < words.count - 1 {
             withAnimation(.easeInOut) {
                 currentIndex += 1
+                isCardFlipped = false
             }
+            speakCurrentWord()
         } else {
             // Completed viewing all cards for today
+            practiceManager.markAllDailyWordsCompleted()
+            SoundPlayer.shared.stopSpeaking(reason: "All cards completed")
             DatabaseManager.shared.markTodayLearningCompleted()
             withAnimation(.spring()) {
                 showCompletionView = true
@@ -335,6 +501,8 @@ public struct DailyLearningView: View {
     
     @ViewBuilder
     private var completionScreen: some View {
+        let isExtraWordsCompleted = practiceManager.todayRewardedWordGrantsCount > 0
+        
         VStack(spacing: 24) {
             Spacer()
             
@@ -344,7 +512,7 @@ public struct DailyLearningView: View {
                     .fill(Color.purple.opacity(0.1))
                     .frame(width: 120, height: 120)
                 
-                Image(systemName: "crown.fill")
+                Image(systemName: isExtraWordsCompleted ? "sparkles" : "crown.fill")
                     .font(.system(size: 60))
                     .foregroundStyle(
                         LinearGradient(
@@ -356,15 +524,29 @@ public struct DailyLearningView: View {
             }
             
             VStack(spacing: 12) {
-                Text("太棒了！")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                Text(isExtraWordsCompleted ? "太棒了！額外單字已學完 🎉" : "太棒了！")
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
                     .foregroundColor(.primary)
                 
-                Text("你已完成今日單字學習。立即進行單字測驗以正式驗收成果！")
-                    .font(.system(size: 16))
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
+                if isExtraWordsCompleted {
+                    Text("恭喜完成今日解鎖的額外 5 個單字卡！立即進行額外 5 題單字測驗正式驗收成果！")
+                        .font(.system(size: 15))
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 28)
+                } else if premiumManager.isPremium {
+                    Text("你已完成今日單字學習。立即進行單字測驗以正式驗收成果！")
+                        .font(.system(size: 16))
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                } else {
+                    Text("你已完成今日免費 10 個單字卡學習！立即進行今日單字測驗（10 題）驗收成果！")
+                        .font(.system(size: 16))
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 28)
+                }
             }
             
             Spacer()
@@ -374,7 +556,7 @@ public struct DailyLearningView: View {
                     dismiss()
                     onStartQuiz?()
                 }) {
-                    Text("開始今日測驗 ➜")
+                    Text(isExtraWordsCompleted ? "開始額外 5 題測驗 ➜" : "開始今日單字測驗 (10 題) ➜")
                         .font(.system(size: 16, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
@@ -397,37 +579,35 @@ public struct DailyLearningView: View {
                     Text("返回首頁")
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .foregroundColor(.secondary)
-                        .padding(.vertical, 6)
-                }
-                
-                if !premiumManager.isPremium {
-                    Button(action: {
-                        showPaywall = true
-                    }) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "crown.fill")
-                                .foregroundColor(.orange)
-                            Text("升級 Premium 解鎖全 3,070 個單字與無限學習")
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
-                                .foregroundColor(.purple)
-                        }
-                        .padding(.vertical, 6)
-                    }
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.bottom, 20)
+            .padding(.bottom, 24)
+        }
+    }
+    
+    @ViewBuilder
+    private var learningGuideScreen: some View {
+        ScrollView {
+            learningGuideContent(isSheet: false)
         }
     }
     
     @ViewBuilder
     private var learningGuideSheet: some View {
+        ScrollView {
+            learningGuideContent(isSheet: true)
+        }
+    }
+    
+    @ViewBuilder
+    private func learningGuideContent(isSheet: Bool) -> some View {
         VStack(spacing: 24) {
             VStack(spacing: 8) {
                 Image(systemName: "lightbulb.fill")
                     .font(.system(size: 42))
                     .foregroundColor(.orange)
-                    .padding(.top, 28)
+                    .padding(.top, isSheet ? 28 : 16)
                 
                 Text("EnglishCoach 學習指引")
                     .font(.system(size: 22, weight: .bold, design: .rounded))
@@ -442,8 +622,8 @@ public struct DailyLearningView: View {
                 guideItem(
                     icon: "calendar.badge.clock",
                     color: .blue,
-                    title: "每日精選 10 個單字",
-                    description: "小步高頻學習，打造無痛且可持續的英文進步節奏。"
+                    title: "每日精選核心單字",
+                    description: "免費體驗每日 5 個單字（升級預設 10 個並可自訂），搭配每日 10 題測驗打造高頻進步節奏。"
                 )
                 
                 guideItem(
@@ -469,13 +649,19 @@ public struct DailyLearningView: View {
             }
             .padding(.horizontal, 24)
             
-            Spacer()
+            Spacer(minLength: 20)
             
             Button(action: {
-                hasSeenLearningGuide = true
-                showLearningGuide = false
+                withAnimation(.easeInOut) {
+                    hasSeenLearningGuide = true
+                }
+                if isSheet {
+                    showLearningGuide = false
+                } else {
+                    speakCurrentWord()
+                }
             }) {
-                Text("開始今天的學習 ➜")
+                Text(isSheet ? "關閉指引 ✕" : "開始今天的學習 ➜")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)

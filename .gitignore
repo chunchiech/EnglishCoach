@@ -69,3 +69,34 @@ keystore/
 key.properties
 *service-account*.json
 *credentials*.json
+google-services.json
+GoogleService-Info.plist
+*.p12
+*.cer
+*.mobileprovision
+*.pem
+*.key
+
+# Environment & Local Config
+.env
+.env.*
+local.properties
+
+# Gradle / IDE / Node
+.gradle/
+.idea/
+node_modules/
+
+# Xcode Test Results & Local Databases
+*.xcresult/
+*.sqlite
+*.sqlite3
+*.db
+
+# Release Archives, APKs, AABs & Local Artifacts
+*.apk
+*.aab
+release-backups/
+Android/EnglishCoachAndroid/release-artifacts/
+Android/EnglishCoachAndroid/release-artifacts-synced-20261031/
+/main

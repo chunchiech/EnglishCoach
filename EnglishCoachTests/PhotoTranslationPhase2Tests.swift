@@ -145,7 +145,10 @@ final class PhotoTranslationPhase2Tests: XCTestCase {
     // MARK: - 6. 個人收藏 SM-2 更新
     
     func testUserSavedWordSM2_correctAndWrongUpdates() {
-        let saved = DatabaseManager.shared.saveUserWord(word: "paradigm", translation: "範式")!
+        guard let saved = DatabaseManager.shared.saveUserWord(word: "paradigm", translation: "範式") else {
+            XCTFail("saveUserWord failed for paradigm")
+            return
+        }
         let initialId = saved.id
         
         // Step 1: Answer correct
@@ -225,7 +228,10 @@ final class PhotoTranslationPhase2Tests: XCTestCase {
         _ = DatabaseManager.shared.saveUserWord(word: "dueToday", translation: "今天到期")
         
         // 2. Word due in future (simulate answered correctly)
-        let futureWord = DatabaseManager.shared.saveUserWord(word: "dueFuture", translation: "未來到期")!
+        guard let futureWord = DatabaseManager.shared.saveUserWord(word: "dueFuture", translation: "未來到期") else {
+            XCTFail("saveUserWord failed for dueFuture")
+            return
+        }
         _ = DatabaseManager.shared.updateUserSavedWordSM2(savedWordId: futureWord.id, isCorrect: true)
         _ = DatabaseManager.shared.updateUserSavedWordSM2(savedWordId: futureWord.id, isCorrect: true) // interval = 6 days
         

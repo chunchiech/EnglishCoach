@@ -7,77 +7,370 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DD1100450000000000000045 /* AnnouncementModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100450000000000000045 /* AnnouncementModels.swift */; };
+		DD1100460000000000000046 /* AnnouncementManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100460000000000000046 /* AnnouncementManager.swift */; };
+		DD1100470000000000000047 /* DashboardAnnouncementCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100470000000000000047 /* DashboardAnnouncementCardView.swift */; };
+		DD1100480000000000000048 /* AnnouncementCenterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100480000000000000048 /* AnnouncementCenterView.swift */; };
+		DD1100490000000000000049 /* AnnouncementCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100490000000000000049 /* AnnouncementCenterTests.swift */; };
+		DD1100500000000000000050 /* toeic_reading_bank.json in Resources */ = {isa = PBXBuildFile; fileRef = CC1100500000000000000050 /* toeic_reading_bank.json */; };
+		DD1100510000000000000051 /* TOEICReadingBankJSONLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100510000000000000051 /* TOEICReadingBankJSONLoader.swift */; };
+		DD1100520000000000000052 /* TOEICReadingWrongReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100520000000000000052 /* TOEICReadingWrongReviewView.swift */; };
+		DD1100530000000000000053 /* TOEICReadingStatisticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100530000000000000053 /* TOEICReadingStatisticsView.swift */; };
+		DD1100540000000000000054 /* TOEICReadingM8Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100540000000000000054 /* TOEICReadingM8Tests.swift */; };
+		DD1100010000000000000001 /* TOEICReadingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100010000000000000001 /* TOEICReadingModels.swift */; };
+		DD1100020000000000000002 /* TOEICPart5Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100020000000000000002 /* TOEICPart5Data.swift */; };
+		DD1100030000000000000003 /* TOEICReadingBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100030000000000000003 /* TOEICReadingBank.swift */; };
+		DD1100040000000000000004 /* TOEICReadingRecordManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100040000000000000004 /* TOEICReadingRecordManager.swift */; };
+		DD1100050000000000000005 /* TOEICReadingHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100050000000000000005 /* TOEICReadingHomeView.swift */; };
+		DD1100060000000000000006 /* TOEICReadingLearningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100060000000000000006 /* TOEICReadingLearningView.swift */; };
+		DD1100070000000000000007 /* TOEICReadingPhase1Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100070000000000000007 /* TOEICReadingPhase1Tests.swift */; };
+		DD1100080000000000000008 /* TOEICPart6Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100080000000000000008 /* TOEICPart6Data.swift */; };
+		DD1100090000000000000009 /* TOEICReadingPart6View.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100090000000000000009 /* TOEICReadingPart6View.swift */; };
+		DD1100100000000000000010 /* TOEICReadingPhase2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100100000000000000010 /* TOEICReadingPhase2Tests.swift */; };
+		DD1100110000000000000011 /* TOEICPart7Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100110000000000000011 /* TOEICPart7Data.swift */; };
+		DD1100120000000000000012 /* TOEICReadingPart7View.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100120000000000000012 /* TOEICReadingPart7View.swift */; };
+		DD1100130000000000000013 /* TOEICReadingPhase3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100130000000000000013 /* TOEICReadingPhase3Tests.swift */; };
+		DD1100140000000000000014 /* TOEICReadingPhase4AuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100140000000000000014 /* TOEICReadingPhase4AuditTests.swift */; };
+		DD1100150000000000000015 /* TOEICReadingUsageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100150000000000000015 /* TOEICReadingUsageManager.swift */; };
+		DD1100160000000000000016 /* PhotoTranslationUsageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100160000000000000016 /* PhotoTranslationUsageManager.swift */; };
+		DD1100170000000000000017 /* MonetizationPhase5Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100170000000000000017 /* MonetizationPhase5Tests.swift */; };
+		DD1100180000000000000018 /* GentleRecommendationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100180000000000000018 /* GentleRecommendationManager.swift */; };
+		DD1100190000000000000019 /* TOEICReadingMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100190000000000000019 /* TOEICReadingMode.swift */; };
+		DD1100200000000000000020 /* PurpleParrotCompanionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100200000000000000020 /* PurpleParrotCompanionView.swift */; };
+		DD1100210000000000000021 /* GentleProRecommendationCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100210000000000000021 /* GentleProRecommendationCard.swift */; };
+		DD1100220000000000000022 /* GentleMonetizationAndReadingModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100220000000000000022 /* GentleMonetizationAndReadingModeTests.swift */; };
+		DD1100230000000000000023 /* TOEICReadingCompletionChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100230000000000000023 /* TOEICReadingCompletionChoiceView.swift */; };
+		DD1100240000000000000024 /* TOEICReadingTutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100240000000000000024 /* TOEICReadingTutorialView.swift */; };
+		DD1100250000000000000025 /* TOEICReadingPhase7Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100250000000000000025 /* TOEICReadingPhase7Tests.swift */; };
+		DD1100260000000000000026 /* TOEICReadingPhase7_1AuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100260000000000000026 /* TOEICReadingPhase7_1AuditTests.swift */; };
+		DD1100270000000000000027 /* TOEICReadingPhase8Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100270000000000000027 /* TOEICReadingPhase8Tests.swift */; };
+		DD1100280000000000000028 /* StudyStreakManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100280000000000000028 /* StudyStreakManager.swift */; };
+		DD1100290000000000000029 /* AppShareManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100290000000000000029 /* AppShareManager.swift */; };
+		DD11002A000000000000002A /* SocialLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC11002A000000000000002A /* SocialLinks.swift */; };
+		DD11002B000000000000002B /* Phase9Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC11002B000000000000002B /* Phase9Tests.swift */; };
+		DD11002C000000000000002C /* DailyPracticeAdButtonVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC11002C000000000000002C /* DailyPracticeAdButtonVisibilityTests.swift */; };
+		DD11002D000000000000002D /* DashboardCompletionRecommendationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC11002D000000000000002D /* DashboardCompletionRecommendationsView.swift */; };
+		DD11002E000000000000002E /* DashboardFeatureCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC11002E000000000000002E /* DashboardFeatureCard.swift */; };
+		DD11002F000000000000002F /* DashboardStatsGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC11002F000000000000002F /* DashboardStatsGrid.swift */; };
+		DD1100300000000000000030 /* DashboardPhase10Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100300000000000000030 /* DashboardPhase10Tests.swift */; };
+		DD1100310000000000000031 /* BoboCelebrationParrotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100310000000000000031 /* BoboCelebrationParrotView.swift */; };
+		DD1100320000000000000032 /* TOEICReadingShareUnlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100320000000000000032 /* TOEICReadingShareUnlockView.swift */; };
+		DD1100330000000000000033 /* TOEICReadingShareCelebrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100330000000000000033 /* TOEICReadingShareCelebrationTests.swift */; };
+		DD1100340000000000000034 /* Phase11PaywallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100340000000000000034 /* Phase11PaywallTests.swift */; };
+		DD1100350000000000000035 /* Phase12HomeGuidanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100350000000000000035 /* Phase12HomeGuidanceTests.swift */; };
+		DD1100360000000000000036 /* ChristmasThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100360000000000000036 /* ChristmasThemeManager.swift */; };
+		DD1100370000000000000037 /* Phase13ChristmasEditionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100370000000000000037 /* Phase13ChristmasEditionTests.swift */; };
+		DD1100380000000000000038 /* Phase14AITranslationVocabularyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100380000000000000038 /* Phase14AITranslationVocabularyTests.swift */; };
+		DD1100390000000000000039 /* Phase14_1ShareUnlockReviewRemovalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100390000000000000039 /* Phase14_1ShareUnlockReviewRemovalTests.swift */; };
+		DD1100400000000000000040 /* TOEICContentVersionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100400000000000000040 /* TOEICContentVersionManager.swift */; };
+		DD1100410000000000000041 /* TOEICVersionHeaderBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100410000000000000041 /* TOEICVersionHeaderBadgeView.swift */; };
+		DD1100420000000000000042 /* Phase15ContinuousUpdatePROTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100420000000000000042 /* Phase15ContinuousUpdatePROTests.swift */; };
+		DD1100430000000000000043 /* ChristmasGiftHeroCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100430000000000000043 /* ChristmasGiftHeroCardView.swift */; };
+		DD1100440000000000000044 /* Phase15_2ChristmasBoboHeroTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1100440000000000000044 /* Phase15_2ChristmasBoboHeroTests.swift */; };
+		BB1100010000000000000001 /* TranslationPrivacyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100010000000000000001 /* TranslationPrivacyManager.swift */; };
+		BB1100020000000000000002 /* TranslationPrivacyConsentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100020000000000000002 /* TranslationPrivacyConsentSheet.swift */; };
+		BB1100030000000000000003 /* PrivacyComplianceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100030000000000000003 /* PrivacyComplianceTests.swift */; };
+		BB1100040000000000000004 /* PhotoTranslationOCRTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100040000000000000004 /* PhotoTranslationOCRTests.swift */; };
+		BB1100050000000000000005 /* PersonalSavedWordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100050000000000000005 /* PersonalSavedWordsView.swift */; };
+		BB1100060000000000000006 /* PhotoTranslationHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100060000000000000006 /* PhotoTranslationHistoryView.swift */; };
+		BB1100070000000000000007 /* PhotoTranslationPhase2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100070000000000000007 /* PhotoTranslationPhase2Tests.swift */; };
+		BB1100080000000000000008 /* PhotoTranslationPhase3IntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100080000000000000008 /* PhotoTranslationPhase3IntegrationTests.swift */; };
+		BB1100090000000000000009 /* PhotoTranslationOCRAccuracyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100090000000000000009 /* PhotoTranslationOCRAccuracyTests.swift */; };
+		0034564599A343331ED6E40D /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 197CBD01026B9290AF0905B8 /* GoogleMobileAds */; };
+		00B5A6FEC8BE851584CBED38 /* TOEICHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA3B828F9FFBBCFCA0DC5DF6 /* TOEICHomeView.swift */; };
+		05A13EC9FD989D684528F46E /* TOEICListeningDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8540C8DD84896F37752C3B7B /* TOEICListeningDetailView.swift */; };
+		05ECF34D1225197AB03CA303 /* AppIcon-Original.jpeg in Resources */ = {isa = PBXBuildFile; fileRef = 202E91F9A4BB902419475D2C /* AppIcon-Original.jpeg */; };
 		09D052B8E557B0292BEAE623 /* NotificationOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E2D3582F7F24A99DBD357AB /* NotificationOnboardingView.swift */; };
 		0DD2BE6C83FB93778C5589E6 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 981551AECEA7922DCB308CE8 /* LibraryView.swift */; };
+		0E9969D1771D6FCFFFFA6693 /* VoiceTranslationUsageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 403B9AAB795CE6FFA837D796 /* VoiceTranslationUsageTests.swift */; };
+		15DEFA9EE2670DCE5E54B65A /* TOEICAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AD5B307B8ACA16BACDBE796 /* TOEICAudioPlayer.swift */; };
+		17137FA5C1A3A2D83D55A96C /* AppReviewManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49366A5D6A9A0902D588FA0F /* AppReviewManager.swift */; };
 		18BF1A4E5F4BAB35404E26F0 /* PersonalizedOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6245666C3222B638198206EA /* PersonalizedOnboardingView.swift */; };
 		1F35321366C6FF07F030EC40 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C501346D0CF616B7BB0085 /* ReviewView.swift */; };
+		2311CEF1DB060873070A118B /* DailyRewardQuotaManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4A5D748A1F6096B2207E9B /* DailyRewardQuotaManager.swift */; };
 		240DB7422ABFDB01F2544D65 /* DailyPracticeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20980B9DE5224223223E5174 /* DailyPracticeManager.swift */; };
+		24F728D035D127ED62DB20DD /* TOEICListeningUsageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 650E5E130EB1B2010BD877F0 /* TOEICListeningUsageManager.swift */; };
 		2CA6619F01A8619C9694C419 /* DailyLearningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED5335C57AD5C97351CB3F4 /* DailyLearningView.swift */; };
+		3145FBE856CBB72CE294FC82 /* TOEICListeningHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 640DE7EBB9F54F0C9333ABAA /* TOEICListeningHomeView.swift */; };
+		3432F03875B4350DECD06E28 /* TOEICPart4Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AECFE62B256FDEEFFC1EE7B /* TOEICPart4Data.swift */; };
+		49C2B801D2DD616B7FA5D144 /* TOEICListeningAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F04E9E867BFA74CB355BB785 /* TOEICListeningAudioPlayer.swift */; };
+		4CC48BC6077D95AEBBD73C5E /* TOEICModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736591A7D5F02D5593E21C66 /* TOEICModels.swift */; };
+		5505A064AD7EB5153DE34DD7 /* TOEICQuestionBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = F515F3DE1B6E8A33EA8C72C9 /* TOEICQuestionBank.swift */; };
+		5AFA9E5E05255E842841B44D /* VoiceTranslationUsageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D6FFFFFE594965ACC15A56B /* VoiceTranslationUsageManager.swift */; };
 		5B71EE51CE78560419A4895E /* toeic_3000.csv in Resources */ = {isa = PBXBuildFile; fileRef = 2325E0E61A8FD42E0F9274EA /* toeic_3000.csv */; };
+		628F4354E6751AA4E18FBEB3 /* AppReviewManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 076EA97CDCDB686E2F55B8C5 /* AppReviewManagerTests.swift */; };
+		6A6988AC38E717384FBD9A3D /* TOEICListeningPhase5E2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 035A103E0FD01AD280756E10 /* TOEICListeningPhase5E2ETests.swift */; };
+		6F5DB28EA7A8A2CA651DA64A /* TOEICListeningPhase1Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E05BD456258FADCE08BD4AD3 /* TOEICListeningPhase1Tests.swift */; };
+		788C7CA0D8E077DC5C7679AF /* VoiceTranslationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43E56E1E8162CE5C5DDC0293 /* VoiceTranslationView.swift */; };
 		7CBAC0AB268596DB572D741E /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56854FFCF4EE110F504B236D /* SettingsView.swift */; };
 		7D6F089A2526B3F3B8D0B964 /* EnglishCoach.storekit in Resources */ = {isa = PBXBuildFile; fileRef = C4E5AA6E675657B47B14BB76 /* EnglishCoach.storekit */; };
+		7F851D52FA5D7A075BA407FA /* TOEICListeningPhase4QuotaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5445BD62268A5E608F8386C4 /* TOEICListeningPhase4QuotaTests.swift */; };
+		813E43E55C89D8E727B34689 /* DailyPracticeManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0DA92180266BF65CE6B2BF /* DailyPracticeManagerTests.swift */; };
+		822586F54422D209D7208D36 /* TOEICTestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDE28F1BBCF49456DEA080B1 /* TOEICTestView.swift */; };
 		83769B4B5397CC345BD737F4 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C25C30ECAF199003E37CC3F6 /* NotificationManager.swift */; };
+		8571D92FDD2590585D71FAFC /* SpeechRecognizerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28B6C5B98F53287598E88EDC /* SpeechRecognizerManager.swift */; };
 		899BC2F68B6E637A96B97819 /* PremiumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FCF3194105683C59007F955 /* PremiumView.swift */; };
 		89BA6DE21276CCE2AEF356C3 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00868CA72DB0CC07E2CB2BB /* App.swift */; };
+		8A7F58C944ECE9400C2B92EA /* TOEICTestHistoryManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3358934556C3BC53E8C932 /* TOEICTestHistoryManager.swift */; };
+		8DBA9E9F0A35BFD552965405 /* TOEICLearningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91AE0C0B7C74F50A5891A678 /* TOEICLearningView.swift */; };
+		90D4729947651BEE898D903D /* TOEICPart3Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 063DAFD87E2B215613260CF4 /* TOEICPart3Data.swift */; };
 		90D5A50181F40B63FAD5D0E2 /* PlacementTestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677D208918F61C72F5EBBAB9 /* PlacementTestView.swift */; };
+		925589C5E507B9BFA4C20003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C3FD2B89BDB99515AC7B3E83 /* PrivacyInfo.xcprivacy */; };
+		9678CDF3A914B2376BE2660B /* SpeechTranslationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4111741C75ADE26DCBEC679D /* SpeechTranslationTests.swift */; };
+		EE1100010000000000000001 /* WordPracticeAudioLifecycleCrashFixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE1100020000000000000002 /* WordPracticeAudioLifecycleCrashFixTests.swift */; };
 		993E91EF283F86F1B15C8461 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 482D169515229EA7A557BC74 /* DashboardView.swift */; };
 		99576B11196E88677029DDEA /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0F90F1690D7128D5DFF4EB8 /* MainTabView.swift */; };
 		9DD4C7A7887AF2561FF2F955 /* PersonalizedOnboardingPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BA3D5167A96CAFCD9DFCF3E /* PersonalizedOnboardingPreferences.swift */; };
+		A26A9BB18888510F7FC170A0 /* VoiceTranslationTutorialSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFDF592F82A6C4C5FA68488E /* VoiceTranslationTutorialSheet.swift */; };
+		A618133365E00281193F0EBA /* TOEICListeningModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AEEE2B3FBD4340446939B7 /* TOEICListeningModels.swift */; };
 		A76E7865750C4EBC0FB63BFB /* WordCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7750245D06DE6393E0A60C5D /* WordCardView.swift */; };
 		AA36E4EC3E7D3DF2172E5AD3 /* PlacementQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B2D0C89FE545EBAC5CD886D /* PlacementQuestion.swift */; };
+		AF1042548D95F530FEF96D4B /* TOEICListeningPhase3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A19E516351F9213DBD92DB1A /* TOEICListeningPhase3Tests.swift */; };
 		B234044ACC2794E3FFE052BD /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D05365363BBFC501DADDAD /* SoundPlayer.swift */; };
+		B341DB36A66D90410FF07926 /* TOEICPart2Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF445B88908F4EC2EC5E1CFE /* TOEICPart2Data.swift */; };
+		B39AF15E7B5C2B8EFA1B8B59 /* AdManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D29285057F1DB8C65A4929A /* AdManager.swift */; };
 		B48B8BB128A0EDA70FBC2C7C /* PremiumManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4434DC84CBC15302CFDB071C /* PremiumManager.swift */; };
 		B8063F9940D5D68AEB8FAD9B /* ProgressRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 741DE1B5CBC5DE284696EBF7 /* ProgressRing.swift */; };
 		B8B6B48FD75AB6A833404A8C /* QuizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F372718540E9F113946EFF7C /* QuizView.swift */; };
+		BAD09ECAFFBC179E39820F0E /* words.db in Resources */ = {isa = PBXBuildFile; fileRef = D02068550242A5BC60DD6C14 /* words.db */; };
+		BAD69DDB57FD3FD6A91B15AA /* AdMobMonetizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 168A1E54D7AE51DC956648CB /* AdMobMonetizationTests.swift */; };
+		BFC84D4C0BCC04BFB90E11D1 /* TOEICListeningBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33A6FE907C5BE35A63ED79BF /* TOEICListeningBank.swift */; };
 		C3AC864484620E67455626BF /* toeic_3600.csv in Resources */ = {isa = PBXBuildFile; fileRef = 32066B98578DFD6EE8578840 /* toeic_3600.csv */; };
+		DFB229FD4131D028008AB4C6 /* DailyRewardQuotaCrossFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A1DFDA018AA7BBF587988C /* DailyRewardQuotaCrossFeatureTests.swift */; };
+		E0C6049145A7B83972E4D3ED /* ScreenshotTranslationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C627DE4621E1E70FC2A63A4 /* ScreenshotTranslationView.swift */; };
+		E67E50F3B4DE65DBF50E832A /* TranslationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A06B408DE29EB67B0A88766 /* TranslationService.swift */; };
+		E8AB03A378C33D007FC157A7 /* TOEICUsageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3161EEE5308764DA195FB67 /* TOEICUsageManager.swift */; };
+		ECDF02FFCD8CFC7E98FCE1F4 /* TOEICListeningPhase2AudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBC65E999D0178A45252D6FC /* TOEICListeningPhase2AudioTests.swift */; };
 		F159F68CA0D83BA022FA7F05 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92F463A39CFB9423B1901974 /* Assets.xcassets */; };
+		F1811963885C199F0EBAE894 /* LessonCelebrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 017194698D6AA4CB179A7972 /* LessonCelebrationView.swift */; };
 		F4437091189F0E4AA84AADEA /* Word.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CFD81313DDB07B03797455D /* Word.swift */; };
+		F524D07608F34CC21B995A3F /* ScreenshotOCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9DB725BBB63AE57998D8206 /* ScreenshotOCRService.swift */; };
+		F637D334082038D6F2477A96 /* app-icon_EnglishCoach_20261003.jpeg in Resources */ = {isa = PBXBuildFile; fileRef = 055E3BEC3B58566C2E497EB6 /* app-icon_EnglishCoach_20261003.jpeg */; };
+		F7CACC3793C5BFFB0473B2D0 /* TOEICPart1Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13DF1431985F68EA19D1DF77 /* TOEICPart1Data.swift */; };
 		FCB13D56792F4C83390106E1 /* DatabaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1253DD78C41E1FEB25E49D3 /* DatabaseManager.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		9B92451C8A38A829A77C460C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8A2EFA48382A9BD79AA52093 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9A703759BCC344E67CCDB350;
+			remoteInfo = EnglishCoach;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		CC1100450000000000000045 /* AnnouncementModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementModels.swift; sourceTree = "<group>"; };
+		CC1100460000000000000046 /* AnnouncementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementManager.swift; sourceTree = "<group>"; };
+		CC1100470000000000000047 /* DashboardAnnouncementCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardAnnouncementCardView.swift; sourceTree = "<group>"; };
+		CC1100480000000000000048 /* AnnouncementCenterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementCenterView.swift; sourceTree = "<group>"; };
+		CC1100490000000000000049 /* AnnouncementCenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementCenterTests.swift; sourceTree = "<group>"; };
+		CC1100500000000000000050 /* toeic_reading_bank.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = toeic_reading_bank.json; sourceTree = "<group>"; };
+		CC1100510000000000000051 /* TOEICReadingBankJSONLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingBankJSONLoader.swift; sourceTree = "<group>"; };
+		CC1100520000000000000052 /* TOEICReadingWrongReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingWrongReviewView.swift; sourceTree = "<group>"; };
+		CC1100530000000000000053 /* TOEICReadingStatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingStatisticsView.swift; sourceTree = "<group>"; };
+		CC1100540000000000000054 /* TOEICReadingM8Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingM8Tests.swift; sourceTree = "<group>"; };
+		CC1100010000000000000001 /* TOEICReadingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingModels.swift; sourceTree = "<group>"; };
+		CC1100020000000000000002 /* TOEICPart5Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICPart5Data.swift; sourceTree = "<group>"; };
+		CC1100030000000000000003 /* TOEICReadingBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingBank.swift; sourceTree = "<group>"; };
+		CC1100040000000000000004 /* TOEICReadingRecordManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingRecordManager.swift; sourceTree = "<group>"; };
+		CC1100050000000000000005 /* TOEICReadingHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingHomeView.swift; sourceTree = "<group>"; };
+		CC1100060000000000000006 /* TOEICReadingLearningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingLearningView.swift; sourceTree = "<group>"; };
+		CC1100070000000000000007 /* TOEICReadingPhase1Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPhase1Tests.swift; sourceTree = "<group>"; };
+		CC1100080000000000000008 /* TOEICPart6Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICPart6Data.swift; sourceTree = "<group>"; };
+		CC1100090000000000000009 /* TOEICReadingPart6View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPart6View.swift; sourceTree = "<group>"; };
+		CC1100100000000000000010 /* TOEICReadingPhase2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPhase2Tests.swift; sourceTree = "<group>"; };
+		CC1100110000000000000011 /* TOEICPart7Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICPart7Data.swift; sourceTree = "<group>"; };
+		CC1100120000000000000012 /* TOEICReadingPart7View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPart7View.swift; sourceTree = "<group>"; };
+		CC1100130000000000000013 /* TOEICReadingPhase3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPhase3Tests.swift; sourceTree = "<group>"; };
+		CC1100140000000000000014 /* TOEICReadingPhase4AuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPhase4AuditTests.swift; sourceTree = "<group>"; };
+		CC1100150000000000000015 /* TOEICReadingUsageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingUsageManager.swift; sourceTree = "<group>"; };
+		CC1100160000000000000016 /* PhotoTranslationUsageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTranslationUsageManager.swift; sourceTree = "<group>"; };
+		CC1100170000000000000017 /* MonetizationPhase5Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonetizationPhase5Tests.swift; sourceTree = "<group>"; };
+		CC1100180000000000000018 /* GentleRecommendationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GentleRecommendationManager.swift; sourceTree = "<group>"; };
+		CC1100190000000000000019 /* TOEICReadingMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingMode.swift; sourceTree = "<group>"; };
+		CC1100200000000000000020 /* PurpleParrotCompanionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurpleParrotCompanionView.swift; sourceTree = "<group>"; };
+		CC1100210000000000000021 /* GentleProRecommendationCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GentleProRecommendationCard.swift; sourceTree = "<group>"; };
+		CC1100220000000000000022 /* GentleMonetizationAndReadingModeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GentleMonetizationAndReadingModeTests.swift; sourceTree = "<group>"; };
+		CC1100230000000000000023 /* TOEICReadingCompletionChoiceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingCompletionChoiceView.swift; sourceTree = "<group>"; };
+		CC1100240000000000000024 /* TOEICReadingTutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingTutorialView.swift; sourceTree = "<group>"; };
+		CC1100250000000000000025 /* TOEICReadingPhase7Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPhase7Tests.swift; sourceTree = "<group>"; };
+		CC1100260000000000000026 /* TOEICReadingPhase7_1AuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPhase7_1AuditTests.swift; sourceTree = "<group>"; };
+		CC1100270000000000000027 /* TOEICReadingPhase8Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingPhase8Tests.swift; sourceTree = "<group>"; };
+		CC1100280000000000000028 /* StudyStreakManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStreakManager.swift; sourceTree = "<group>"; };
+		CC1100290000000000000029 /* AppShareManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShareManager.swift; sourceTree = "<group>"; };
+		CC11002A000000000000002A /* SocialLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialLinks.swift; sourceTree = "<group>"; };
+		CC11002B000000000000002B /* Phase9Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase9Tests.swift; sourceTree = "<group>"; };
+		CC11002C000000000000002C /* DailyPracticeAdButtonVisibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPracticeAdButtonVisibilityTests.swift; sourceTree = "<group>"; };
+		CC11002D000000000000002D /* DashboardCompletionRecommendationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardCompletionRecommendationsView.swift; sourceTree = "<group>"; };
+		CC11002E000000000000002E /* DashboardFeatureCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardFeatureCard.swift; sourceTree = "<group>"; };
+		CC11002F000000000000002F /* DashboardStatsGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardStatsGrid.swift; sourceTree = "<group>"; };
+		CC1100300000000000000030 /* DashboardPhase10Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardPhase10Tests.swift; sourceTree = "<group>"; };
+		CC1100310000000000000031 /* BoboCelebrationParrotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoboCelebrationParrotView.swift; sourceTree = "<group>"; };
+		CC1100320000000000000032 /* TOEICReadingShareUnlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingShareUnlockView.swift; sourceTree = "<group>"; };
+		CC1100330000000000000033 /* TOEICReadingShareCelebrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICReadingShareCelebrationTests.swift; sourceTree = "<group>"; };
+		CC1100340000000000000034 /* Phase11PaywallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase11PaywallTests.swift; sourceTree = "<group>"; };
+		CC1100350000000000000035 /* Phase12HomeGuidanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase12HomeGuidanceTests.swift; sourceTree = "<group>"; };
+		CC1100360000000000000036 /* ChristmasThemeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChristmasThemeManager.swift; sourceTree = "<group>"; };
+		CC1100370000000000000037 /* Phase13ChristmasEditionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase13ChristmasEditionTests.swift; sourceTree = "<group>"; };
+		CC1100380000000000000038 /* Phase14AITranslationVocabularyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase14AITranslationVocabularyTests.swift; sourceTree = "<group>"; };
+		CC1100390000000000000039 /* Phase14_1ShareUnlockReviewRemovalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase14_1ShareUnlockReviewRemovalTests.swift; sourceTree = "<group>"; };
+		CC1100400000000000000040 /* TOEICContentVersionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICContentVersionManager.swift; sourceTree = "<group>"; };
+		CC1100410000000000000041 /* TOEICVersionHeaderBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICVersionHeaderBadgeView.swift; sourceTree = "<group>"; };
+		CC1100420000000000000042 /* Phase15ContinuousUpdatePROTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase15ContinuousUpdatePROTests.swift; sourceTree = "<group>"; };
+		CC1100430000000000000043 /* ChristmasGiftHeroCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChristmasGiftHeroCardView.swift; sourceTree = "<group>"; };
+		CC1100440000000000000044 /* Phase15_2ChristmasBoboHeroTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase15_2ChristmasBoboHeroTests.swift; sourceTree = "<group>"; };
+		AA1100010000000000000001 /* TranslationPrivacyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationPrivacyManager.swift; sourceTree = "<group>"; };
+		AA1100020000000000000002 /* TranslationPrivacyConsentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationPrivacyConsentSheet.swift; sourceTree = "<group>"; };
+		AA1100030000000000000003 /* PrivacyComplianceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyComplianceTests.swift; sourceTree = "<group>"; };
+		AA1100040000000000000004 /* PhotoTranslationOCRTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTranslationOCRTests.swift; sourceTree = "<group>"; };
+		AA1100050000000000000005 /* PersonalSavedWordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalSavedWordsView.swift; sourceTree = "<group>"; };
+		AA1100060000000000000006 /* PhotoTranslationHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTranslationHistoryView.swift; sourceTree = "<group>"; };
+		AA1100070000000000000007 /* PhotoTranslationPhase2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTranslationPhase2Tests.swift; sourceTree = "<group>"; };
+		AA1100080000000000000008 /* PhotoTranslationPhase3IntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTranslationPhase3IntegrationTests.swift; sourceTree = "<group>"; };
+		AA1100090000000000000009 /* PhotoTranslationOCRAccuracyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTranslationOCRAccuracyTests.swift; sourceTree = "<group>"; };
+		017194698D6AA4CB179A7972 /* LessonCelebrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonCelebrationView.swift; sourceTree = "<group>"; };
+		035A103E0FD01AD280756E10 /* TOEICListeningPhase5E2ETests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningPhase5E2ETests.swift; sourceTree = "<group>"; };
+		055E3BEC3B58566C2E497EB6 /* app-icon_EnglishCoach_20261003.jpeg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "app-icon_EnglishCoach_20261003.jpeg"; sourceTree = "<group>"; };
 		05C501346D0CF616B7BB0085 /* ReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewView.swift; sourceTree = "<group>"; };
+		063DAFD87E2B215613260CF4 /* TOEICPart3Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICPart3Data.swift; sourceTree = "<group>"; };
+		076EA97CDCDB686E2F55B8C5 /* AppReviewManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppReviewManagerTests.swift; sourceTree = "<group>"; };
+		07AEEE2B3FBD4340446939B7 /* TOEICListeningModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningModels.swift; sourceTree = "<group>"; };
 		0BA3D5167A96CAFCD9DFCF3E /* PersonalizedOnboardingPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalizedOnboardingPreferences.swift; sourceTree = "<group>"; };
 		0FCF3194105683C59007F955 /* PremiumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumView.swift; sourceTree = "<group>"; };
+		13DF1431985F68EA19D1DF77 /* TOEICPart1Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICPart1Data.swift; sourceTree = "<group>"; };
+		168A1E54D7AE51DC956648CB /* AdMobMonetizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdMobMonetizationTests.swift; sourceTree = "<group>"; };
+		1AECFE62B256FDEEFFC1EE7B /* TOEICPart4Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICPart4Data.swift; sourceTree = "<group>"; };
+		1D29285057F1DB8C65A4929A /* AdManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdManager.swift; sourceTree = "<group>"; };
 		1E2D3582F7F24A99DBD357AB /* NotificationOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationOnboardingView.swift; sourceTree = "<group>"; };
+		202E91F9A4BB902419475D2C /* AppIcon-Original.jpeg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "AppIcon-Original.jpeg"; sourceTree = "<group>"; };
 		20980B9DE5224223223E5174 /* DailyPracticeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPracticeManager.swift; sourceTree = "<group>"; };
 		2325E0E61A8FD42E0F9274EA /* toeic_3000.csv */ = {isa = PBXFileReference; path = toeic_3000.csv; sourceTree = "<group>"; };
+		28B6C5B98F53287598E88EDC /* SpeechRecognizerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognizerManager.swift; sourceTree = "<group>"; };
 		32066B98578DFD6EE8578840 /* toeic_3600.csv */ = {isa = PBXFileReference; path = toeic_3600.csv; sourceTree = "<group>"; };
+		33A6FE907C5BE35A63ED79BF /* TOEICListeningBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningBank.swift; sourceTree = "<group>"; };
+		403B9AAB795CE6FFA837D796 /* VoiceTranslationUsageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTranslationUsageTests.swift; sourceTree = "<group>"; };
+		4111741C75ADE26DCBEC679D /* SpeechTranslationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranslationTests.swift; sourceTree = "<group>"; };
+		EE1100020000000000000002 /* WordPracticeAudioLifecycleCrashFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordPracticeAudioLifecycleCrashFixTests.swift; sourceTree = "<group>"; };
+		43E56E1E8162CE5C5DDC0293 /* VoiceTranslationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTranslationView.swift; sourceTree = "<group>"; };
 		4434DC84CBC15302CFDB071C /* PremiumManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumManager.swift; sourceTree = "<group>"; };
 		482D169515229EA7A557BC74 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		49366A5D6A9A0902D588FA0F /* AppReviewManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppReviewManager.swift; sourceTree = "<group>"; };
 		4B2D0C89FE545EBAC5CD886D /* PlacementQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacementQuestion.swift; sourceTree = "<group>"; };
+		5445BD62268A5E608F8386C4 /* TOEICListeningPhase4QuotaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningPhase4QuotaTests.swift; sourceTree = "<group>"; };
 		56854FFCF4EE110F504B236D /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		6245666C3222B638198206EA /* PersonalizedOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalizedOnboardingView.swift; sourceTree = "<group>"; };
+		63991F3C9F08AA4295EE36E5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		640DE7EBB9F54F0C9333ABAA /* TOEICListeningHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningHomeView.swift; sourceTree = "<group>"; };
+		650E5E130EB1B2010BD877F0 /* TOEICListeningUsageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningUsageManager.swift; sourceTree = "<group>"; };
 		677D208918F61C72F5EBBAB9 /* PlacementTestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacementTestView.swift; sourceTree = "<group>"; };
+		6CC61BC977D8D10642F8AE00 /* EnglishCoachTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EnglishCoachTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		736591A7D5F02D5593E21C66 /* TOEICModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICModels.swift; sourceTree = "<group>"; };
 		741DE1B5CBC5DE284696EBF7 /* ProgressRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressRing.swift; sourceTree = "<group>"; };
 		7750245D06DE6393E0A60C5D /* WordCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCardView.swift; sourceTree = "<group>"; };
 		7CFD81313DDB07B03797455D /* Word.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Word.swift; sourceTree = "<group>"; };
+		8540C8DD84896F37752C3B7B /* TOEICListeningDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningDetailView.swift; sourceTree = "<group>"; };
+		8A06B408DE29EB67B0A88766 /* TranslationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationService.swift; sourceTree = "<group>"; };
+		8AD5B307B8ACA16BACDBE796 /* TOEICAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICAudioPlayer.swift; sourceTree = "<group>"; };
+		8C627DE4621E1E70FC2A63A4 /* ScreenshotTranslationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTranslationView.swift; sourceTree = "<group>"; };
+		8D6FFFFFE594965ACC15A56B /* VoiceTranslationUsageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTranslationUsageManager.swift; sourceTree = "<group>"; };
+		91AE0C0B7C74F50A5891A678 /* TOEICLearningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICLearningView.swift; sourceTree = "<group>"; };
 		92F463A39CFB9423B1901974 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		93A1DFDA018AA7BBF587988C /* DailyRewardQuotaCrossFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyRewardQuotaCrossFeatureTests.swift; sourceTree = "<group>"; };
 		981551AECEA7922DCB308CE8 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		A00868CA72DB0CC07E2CB2BB /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		A1253DD78C41E1FEB25E49D3 /* DatabaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseManager.swift; sourceTree = "<group>"; };
+		A19E516351F9213DBD92DB1A /* TOEICListeningPhase3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningPhase3Tests.swift; sourceTree = "<group>"; };
+		A3161EEE5308764DA195FB67 /* TOEICUsageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICUsageManager.swift; sourceTree = "<group>"; };
 		A8D05365363BBFC501DADDAD /* SoundPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPlayer.swift; sourceTree = "<group>"; };
+		AA3B828F9FFBBCFCA0DC5DF6 /* TOEICHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICHomeView.swift; sourceTree = "<group>"; };
+		AE3358934556C3BC53E8C932 /* TOEICTestHistoryManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICTestHistoryManager.swift; sourceTree = "<group>"; };
 		AED5335C57AD5C97351CB3F4 /* DailyLearningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyLearningView.swift; sourceTree = "<group>"; };
 		B0F90F1690D7128D5DFF4EB8 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		B9DB725BBB63AE57998D8206 /* ScreenshotOCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotOCRService.swift; sourceTree = "<group>"; };
+		BDE28F1BBCF49456DEA080B1 /* TOEICTestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICTestView.swift; sourceTree = "<group>"; };
+		BF0DA92180266BF65CE6B2BF /* DailyPracticeManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPracticeManagerTests.swift; sourceTree = "<group>"; };
 		C25C30ECAF199003E37CC3F6 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		C3FD2B89BDB99515AC7B3E83 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C4E5AA6E675657B47B14BB76 /* EnglishCoach.storekit */ = {isa = PBXFileReference; path = EnglishCoach.storekit; sourceTree = "<group>"; };
+		CBC65E999D0178A45252D6FC /* TOEICListeningPhase2AudioTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningPhase2AudioTests.swift; sourceTree = "<group>"; };
+		CC4A5D748A1F6096B2207E9B /* DailyRewardQuotaManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyRewardQuotaManager.swift; sourceTree = "<group>"; };
+		D02068550242A5BC60DD6C14 /* words.db */ = {isa = PBXFileReference; path = words.db; sourceTree = "<group>"; };
+		DF445B88908F4EC2EC5E1CFE /* TOEICPart2Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICPart2Data.swift; sourceTree = "<group>"; };
+		E05BD456258FADCE08BD4AD3 /* TOEICListeningPhase1Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningPhase1Tests.swift; sourceTree = "<group>"; };
+		F04E9E867BFA74CB355BB785 /* TOEICListeningAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICListeningAudioPlayer.swift; sourceTree = "<group>"; };
 		F372718540E9F113946EFF7C /* QuizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizView.swift; sourceTree = "<group>"; };
+		F515F3DE1B6E8A33EA8C72C9 /* TOEICQuestionBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOEICQuestionBank.swift; sourceTree = "<group>"; };
 		F82FA1F03293BF5E590C6523 /* EnglishCoach.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = EnglishCoach.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FFDF592F82A6C4C5FA68488E /* VoiceTranslationTutorialSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTranslationTutorialSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E7A80C957B2248ABFDF07A7A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0034564599A343331ED6E40D /* GoogleMobileAds in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		0B5D872004D0E98E10490B5A /* Database */ = {
 			isa = PBXGroup;
 			children = (
 				A1253DD78C41E1FEB25E49D3 /* DatabaseManager.swift */,
+				33A6FE907C5BE35A63ED79BF /* TOEICListeningBank.swift */,
+				13DF1431985F68EA19D1DF77 /* TOEICPart1Data.swift */,
+				DF445B88908F4EC2EC5E1CFE /* TOEICPart2Data.swift */,
+				063DAFD87E2B215613260CF4 /* TOEICPart3Data.swift */,
+				1AECFE62B256FDEEFFC1EE7B /* TOEICPart4Data.swift */,
+				CC1100020000000000000002 /* TOEICPart5Data.swift */,
+				CC1100080000000000000008 /* TOEICPart6Data.swift */,
+				CC1100110000000000000011 /* TOEICPart7Data.swift */,
+				F515F3DE1B6E8A33EA8C72C9 /* TOEICQuestionBank.swift */,
+				CC1100030000000000000003 /* TOEICReadingBank.swift */,
+				CC1100510000000000000051 /* TOEICReadingBankJSONLoader.swift */,
 			);
 			path = Database;
+			sourceTree = "<group>";
+		};
+		156F4E1433D5414FA4920EE7 /* TOEIC */ = {
+			isa = PBXGroup;
+			children = (
+				AA3B828F9FFBBCFCA0DC5DF6 /* TOEICHomeView.swift */,
+				91AE0C0B7C74F50A5891A678 /* TOEICLearningView.swift */,
+				8540C8DD84896F37752C3B7B /* TOEICListeningDetailView.swift */,
+				640DE7EBB9F54F0C9333ABAA /* TOEICListeningHomeView.swift */,
+				CC1100050000000000000005 /* TOEICReadingHomeView.swift */,
+				CC1100520000000000000052 /* TOEICReadingWrongReviewView.swift */,
+				CC1100530000000000000053 /* TOEICReadingStatisticsView.swift */,
+				CC1100060000000000000006 /* TOEICReadingLearningView.swift */,
+				CC1100090000000000000009 /* TOEICReadingPart6View.swift */,
+				CC1100120000000000000012 /* TOEICReadingPart7View.swift */,
+				CC1100240000000000000024 /* TOEICReadingTutorialView.swift */,
+				CC1100320000000000000032 /* TOEICReadingShareUnlockView.swift */,
+				BDE28F1BBCF49456DEA080B1 /* TOEICTestView.swift */,
+			);
+			path = TOEIC;
 			sourceTree = "<group>";
 		};
 		23626BFDB8AA064BEDA3E7BA /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				CC1100470000000000000047 /* DashboardAnnouncementCardView.swift */,
 				741DE1B5CBC5DE284696EBF7 /* ProgressRing.swift */,
+				CC1100200000000000000020 /* PurpleParrotCompanionView.swift */,
+				CC1100210000000000000021 /* GentleProRecommendationCard.swift */,
+				CC1100230000000000000023 /* TOEICReadingCompletionChoiceView.swift */,
+				CC11002D000000000000002D /* DashboardCompletionRecommendationsView.swift */,
+				CC11002E000000000000002E /* DashboardFeatureCard.swift */,
+				CC11002F000000000000002F /* DashboardStatsGrid.swift */,
+				CC1100310000000000000031 /* BoboCelebrationParrotView.swift */,
+				CC1100410000000000000041 /* TOEICVersionHeaderBadgeView.swift */,
+				CC1100430000000000000043 /* ChristmasGiftHeroCardView.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -85,12 +378,40 @@
 		2700C7A51E65D28F7557FA77 /* Utils */ = {
 			isa = PBXGroup;
 			children = (
+				CC1100460000000000000046 /* AnnouncementManager.swift */,
+				AA1100010000000000000001 /* TranslationPrivacyManager.swift */,
+				49366A5D6A9A0902D588FA0F /* AppReviewManager.swift */,
 				20980B9DE5224223223E5174 /* DailyPracticeManager.swift */,
+				CC4A5D748A1F6096B2207E9B /* DailyRewardQuotaManager.swift */,
 				C25C30ECAF199003E37CC3F6 /* NotificationManager.swift */,
 				4434DC84CBC15302CFDB071C /* PremiumManager.swift */,
 				A8D05365363BBFC501DADDAD /* SoundPlayer.swift */,
+				28B6C5B98F53287598E88EDC /* SpeechRecognizerManager.swift */,
+				8AD5B307B8ACA16BACDBE796 /* TOEICAudioPlayer.swift */,
+				F04E9E867BFA74CB355BB785 /* TOEICListeningAudioPlayer.swift */,
+				650E5E130EB1B2010BD877F0 /* TOEICListeningUsageManager.swift */,
+				CC1100040000000000000004 /* TOEICReadingRecordManager.swift */,
+				CC1100150000000000000015 /* TOEICReadingUsageManager.swift */,
+				CC1100160000000000000016 /* PhotoTranslationUsageManager.swift */,
+				CC1100180000000000000018 /* GentleRecommendationManager.swift */,
+				AE3358934556C3BC53E8C932 /* TOEICTestHistoryManager.swift */,
+				A3161EEE5308764DA195FB67 /* TOEICUsageManager.swift */,
+				8D6FFFFFE594965ACC15A56B /* VoiceTranslationUsageManager.swift */,
+				CC1100280000000000000028 /* StudyStreakManager.swift */,
+				CC1100290000000000000029 /* AppShareManager.swift */,
+				CC11002A000000000000002A /* SocialLinks.swift */,
+				CC1100360000000000000036 /* ChristmasThemeManager.swift */,
+				CC1100400000000000000040 /* TOEICContentVersionManager.swift */,
 			);
 			path = Utils;
+			sourceTree = "<group>";
+		};
+		30CF8F9A6B06CA65E1915DE1 /* reference */ = {
+			isa = PBXGroup;
+			children = (
+				055E3BEC3B58566C2E497EB6 /* app-icon_EnglishCoach_20261003.jpeg */,
+			);
+			path = reference;
 			sourceTree = "<group>";
 		};
 		3BE8C82C562B79E742DEEFB1 /* Onboarding */ = {
@@ -107,14 +428,66 @@
 			isa = PBXGroup;
 			children = (
 				C9679CA30D825374567A2669 /* EnglishCoach */,
+				7FA83B49BC5E62DDB574C257 /* EnglishCoachTests */,
 				942A8E9669021239F23D31FA /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		7FA83B49BC5E62DDB574C257 /* EnglishCoachTests */ = {
+			isa = PBXGroup;
+			children = (
+				CC1100490000000000000049 /* AnnouncementCenterTests.swift */,
+				CC1100540000000000000054 /* TOEICReadingM8Tests.swift */,
+				AA1100070000000000000007 /* PhotoTranslationPhase2Tests.swift */,
+				AA1100080000000000000008 /* PhotoTranslationPhase3IntegrationTests.swift */,
+				AA1100090000000000000009 /* PhotoTranslationOCRAccuracyTests.swift */,
+				AA1100040000000000000004 /* PhotoTranslationOCRTests.swift */,
+				AA1100030000000000000003 /* PrivacyComplianceTests.swift */,
+				168A1E54D7AE51DC956648CB /* AdMobMonetizationTests.swift */,
+				076EA97CDCDB686E2F55B8C5 /* AppReviewManagerTests.swift */,
+				BF0DA92180266BF65CE6B2BF /* DailyPracticeManagerTests.swift */,
+				93A1DFDA018AA7BBF587988C /* DailyRewardQuotaCrossFeatureTests.swift */,
+				4111741C75ADE26DCBEC679D /* SpeechTranslationTests.swift */,
+				EE1100020000000000000002 /* WordPracticeAudioLifecycleCrashFixTests.swift */,
+				E05BD456258FADCE08BD4AD3 /* TOEICListeningPhase1Tests.swift */,
+				CBC65E999D0178A45252D6FC /* TOEICListeningPhase2AudioTests.swift */,
+				A19E516351F9213DBD92DB1A /* TOEICListeningPhase3Tests.swift */,
+				5445BD62268A5E608F8386C4 /* TOEICListeningPhase4QuotaTests.swift */,
+				035A103E0FD01AD280756E10 /* TOEICListeningPhase5E2ETests.swift */,
+				CC1100070000000000000007 /* TOEICReadingPhase1Tests.swift */,
+				CC1100100000000000000010 /* TOEICReadingPhase2Tests.swift */,
+				CC1100130000000000000013 /* TOEICReadingPhase3Tests.swift */,
+				CC1100140000000000000014 /* TOEICReadingPhase4AuditTests.swift */,
+				CC1100170000000000000017 /* MonetizationPhase5Tests.swift */,
+				CC1100220000000000000022 /* GentleMonetizationAndReadingModeTests.swift */,
+				CC1100250000000000000025 /* TOEICReadingPhase7Tests.swift */,
+				CC1100260000000000000026 /* TOEICReadingPhase7_1AuditTests.swift */,
+				CC1100270000000000000027 /* TOEICReadingPhase8Tests.swift */,
+				CC11002B000000000000002B /* Phase9Tests.swift */,
+				CC11002C000000000000002C /* DailyPracticeAdButtonVisibilityTests.swift */,
+				CC1100300000000000000030 /* DashboardPhase10Tests.swift */,
+				CC1100330000000000000033 /* TOEICReadingShareCelebrationTests.swift */,
+				CC1100340000000000000034 /* Phase11PaywallTests.swift */,
+				CC1100350000000000000035 /* Phase12HomeGuidanceTests.swift */,
+				CC1100370000000000000037 /* Phase13ChristmasEditionTests.swift */,
+				CC1100380000000000000038 /* Phase14AITranslationVocabularyTests.swift */,
+				CC1100390000000000000039 /* Phase14_1ShareUnlockReviewRemovalTests.swift */,
+				CC1100420000000000000042 /* Phase15ContinuousUpdatePROTests.swift */,
+				CC1100440000000000000044 /* Phase15_2ChristmasBoboHeroTests.swift */,
+				403B9AAB795CE6FFA837D796 /* VoiceTranslationUsageTests.swift */,
+			);
+			path = EnglishCoachTests;
 			sourceTree = "<group>";
 		};
 		8B6C8A43EB4E627994C60D54 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				CC1100450000000000000045 /* AnnouncementModels.swift */,
 				4B2D0C89FE545EBAC5CD886D /* PlacementQuestion.swift */,
+				07AEEE2B3FBD4340446939B7 /* TOEICListeningModels.swift */,
+				736591A7D5F02D5593E21C66 /* TOEICModels.swift */,
+				CC1100010000000000000001 /* TOEICReadingModels.swift */,
+				CC1100190000000000000019 /* TOEICReadingMode.swift */,
 				7CFD81313DDB07B03797455D /* Word.swift */,
 			);
 			path = Models;
@@ -124,6 +497,7 @@
 			isa = PBXGroup;
 			children = (
 				F82FA1F03293BF5E590C6523 /* EnglishCoach.app */,
+				6CC61BC977D8D10642F8AE00 /* EnglishCoachTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -131,28 +505,51 @@
 		A323344D8F8EDC6847F5C4F9 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				202E91F9A4BB902419475D2C /* AppIcon-Original.jpeg */,
 				C4E5AA6E675657B47B14BB76 /* EnglishCoach.storekit */,
+				C3FD2B89BDB99515AC7B3E83 /* PrivacyInfo.xcprivacy */,
 				2325E0E61A8FD42E0F9274EA /* toeic_3000.csv */,
 				32066B98578DFD6EE8578840 /* toeic_3600.csv */,
+				CC1100500000000000000050 /* toeic_reading_bank.json */,
+				D02068550242A5BC60DD6C14 /* words.db */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		B1AC4C28EE81FC56B6B3A023 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				1D29285057F1DB8C65A4929A /* AdManager.swift */,
+				B9DB725BBB63AE57998D8206 /* ScreenshotOCRService.swift */,
+				8A06B408DE29EB67B0A88766 /* TranslationService.swift */,
+			);
+			path = Services;
 			sourceTree = "<group>";
 		};
 		C208D94C8738BF762563D297 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				CC1100480000000000000048 /* AnnouncementCenterView.swift */,
+				AA1100020000000000000002 /* TranslationPrivacyConsentSheet.swift */,
 				AED5335C57AD5C97351CB3F4 /* DailyLearningView.swift */,
 				482D169515229EA7A557BC74 /* DashboardView.swift */,
+				017194698D6AA4CB179A7972 /* LessonCelebrationView.swift */,
 				981551AECEA7922DCB308CE8 /* LibraryView.swift */,
 				B0F90F1690D7128D5DFF4EB8 /* MainTabView.swift */,
 				1E2D3582F7F24A99DBD357AB /* NotificationOnboardingView.swift */,
 				0FCF3194105683C59007F955 /* PremiumView.swift */,
 				F372718540E9F113946EFF7C /* QuizView.swift */,
 				05C501346D0CF616B7BB0085 /* ReviewView.swift */,
+				AA1100050000000000000005 /* PersonalSavedWordsView.swift */,
+				AA1100060000000000000006 /* PhotoTranslationHistoryView.swift */,
+				8C627DE4621E1E70FC2A63A4 /* ScreenshotTranslationView.swift */,
 				56854FFCF4EE110F504B236D /* SettingsView.swift */,
+				FFDF592F82A6C4C5FA68488E /* VoiceTranslationTutorialSheet.swift */,
+				43E56E1E8162CE5C5DDC0293 /* VoiceTranslationView.swift */,
 				7750245D06DE6393E0A60C5D /* WordCardView.swift */,
 				23626BFDB8AA064BEDA3E7BA /* Components */,
 				3BE8C82C562B79E742DEEFB1 /* Onboarding */,
+				156F4E1433D5414FA4920EE7 /* TOEIC */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -162,9 +559,12 @@
 			children = (
 				A00868CA72DB0CC07E2CB2BB /* App.swift */,
 				92F463A39CFB9423B1901974 /* Assets.xcassets */,
+				63991F3C9F08AA4295EE36E5 /* Info.plist */,
 				0B5D872004D0E98E10490B5A /* Database */,
 				8B6C8A43EB4E627994C60D54 /* Models */,
+				30CF8F9A6B06CA65E1915DE1 /* reference */,
 				A323344D8F8EDC6847F5C4F9 /* Resources */,
+				B1AC4C28EE81FC56B6B3A023 /* Services */,
 				2700C7A51E65D28F7557FA77 /* Utils */,
 				C208D94C8738BF762563D297 /* Views */,
 			);
@@ -180,6 +580,7 @@
 			buildPhases = (
 				F987244107268C7593AB32EF /* Sources */,
 				57D33A128B0EE312EF69A0FA /* Resources */,
+				E7A80C957B2248ABFDF07A7A /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -187,10 +588,29 @@
 			);
 			name = EnglishCoach;
 			packageProductDependencies = (
+				197CBD01026B9290AF0905B8 /* GoogleMobileAds */,
 			);
 			productName = EnglishCoach;
 			productReference = F82FA1F03293BF5E590C6523 /* EnglishCoach.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A0F1FF9B66AF950CC41D713B /* EnglishCoachTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 99C30C9F8CD5223B29A3412C /* Build configuration list for PBXNativeTarget "EnglishCoachTests" */;
+			buildPhases = (
+				60F5D61981961A5B215C1F2D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				31C401CF131E3064F2606633 /* PBXTargetDependency */,
+			);
+			name = EnglishCoachTests;
+			packageProductDependencies = (
+			);
+			productName = EnglishCoachTests;
+			productReference = 6CC61BC977D8D10642F8AE00 /* EnglishCoachTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -205,6 +625,10 @@
 						DevelopmentTeam = 2P8SRV3VG2;
 						ProvisioningStyle = Automatic;
 					};
+					A0F1FF9B66AF950CC41D713B = {
+						DevelopmentTeam = 2P8SRV3VG2;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 4693E0F4D13DEFB04CDAA824 /* Build configuration list for PBXProject "EnglishCoach" */;
@@ -216,12 +640,16 @@
 			);
 			mainGroup = 6F702CD34ACBAC5D836F153F;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4B14510B3ACC9201E70296A3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 942A8E9669021239F23D31FA /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				9A703759BCC344E67CCDB350 /* EnglishCoach */,
+				A0F1FF9B66AF950CC41D713B /* EnglishCoachTests */,
 			);
 		};
 /* End PBXProject section */
@@ -231,25 +659,93 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				05ECF34D1225197AB03CA303 /* AppIcon-Original.jpeg in Resources */,
 				F159F68CA0D83BA022FA7F05 /* Assets.xcassets in Resources */,
 				7D6F089A2526B3F3B8D0B964 /* EnglishCoach.storekit in Resources */,
+				925589C5E507B9BFA4C20003 /* PrivacyInfo.xcprivacy in Resources */,
+				F637D334082038D6F2477A96 /* app-icon_EnglishCoach_20261003.jpeg in Resources */,
 				5B71EE51CE78560419A4895E /* toeic_3000.csv in Resources */,
 				C3AC864484620E67455626BF /* toeic_3600.csv in Resources */,
+				DD1100500000000000000050 /* toeic_reading_bank.json in Resources */,
+				BAD09ECAFFBC179E39820F0E /* words.db in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		60F5D61981961A5B215C1F2D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD1100490000000000000049 /* AnnouncementCenterTests.swift in Sources */,
+				DD1100540000000000000054 /* TOEICReadingM8Tests.swift in Sources */,
+				BB1100070000000000000007 /* PhotoTranslationPhase2Tests.swift in Sources */,
+				BB1100080000000000000008 /* PhotoTranslationPhase3IntegrationTests.swift in Sources */,
+				BB1100090000000000000009 /* PhotoTranslationOCRAccuracyTests.swift in Sources */,
+				BB1100040000000000000004 /* PhotoTranslationOCRTests.swift in Sources */,
+				BB1100030000000000000003 /* PrivacyComplianceTests.swift in Sources */,
+				BAD69DDB57FD3FD6A91B15AA /* AdMobMonetizationTests.swift in Sources */,
+				628F4354E6751AA4E18FBEB3 /* AppReviewManagerTests.swift in Sources */,
+				813E43E55C89D8E727B34689 /* DailyPracticeManagerTests.swift in Sources */,
+				DFB229FD4131D028008AB4C6 /* DailyRewardQuotaCrossFeatureTests.swift in Sources */,
+				9678CDF3A914B2376BE2660B /* SpeechTranslationTests.swift in Sources */,
+				EE1100010000000000000001 /* WordPracticeAudioLifecycleCrashFixTests.swift in Sources */,
+				6F5DB28EA7A8A2CA651DA64A /* TOEICListeningPhase1Tests.swift in Sources */,
+				ECDF02FFCD8CFC7E98FCE1F4 /* TOEICListeningPhase2AudioTests.swift in Sources */,
+				AF1042548D95F530FEF96D4B /* TOEICListeningPhase3Tests.swift in Sources */,
+				7F851D52FA5D7A075BA407FA /* TOEICListeningPhase4QuotaTests.swift in Sources */,
+				6A6988AC38E717384FBD9A3D /* TOEICListeningPhase5E2ETests.swift in Sources */,
+				DD1100070000000000000007 /* TOEICReadingPhase1Tests.swift in Sources */,
+				DD1100100000000000000010 /* TOEICReadingPhase2Tests.swift in Sources */,
+				DD1100130000000000000013 /* TOEICReadingPhase3Tests.swift in Sources */,
+				DD1100140000000000000014 /* TOEICReadingPhase4AuditTests.swift in Sources */,
+				DD1100170000000000000017 /* MonetizationPhase5Tests.swift in Sources */,
+				DD1100220000000000000022 /* GentleMonetizationAndReadingModeTests.swift in Sources */,
+				DD1100250000000000000025 /* TOEICReadingPhase7Tests.swift in Sources */,
+				DD1100260000000000000026 /* TOEICReadingPhase7_1AuditTests.swift in Sources */,
+				DD1100270000000000000027 /* TOEICReadingPhase8Tests.swift in Sources */,
+				DD11002B000000000000002B /* Phase9Tests.swift in Sources */,
+				DD11002C000000000000002C /* DailyPracticeAdButtonVisibilityTests.swift in Sources */,
+				DD1100300000000000000030 /* DashboardPhase10Tests.swift in Sources */,
+				DD1100330000000000000033 /* TOEICReadingShareCelebrationTests.swift in Sources */,
+				DD1100340000000000000034 /* Phase11PaywallTests.swift in Sources */,
+				DD1100350000000000000035 /* Phase12HomeGuidanceTests.swift in Sources */,
+				DD1100370000000000000037 /* Phase13ChristmasEditionTests.swift in Sources */,
+				DD1100380000000000000038 /* Phase14AITranslationVocabularyTests.swift in Sources */,
+				DD1100390000000000000039 /* Phase14_1ShareUnlockReviewRemovalTests.swift in Sources */,
+				DD1100420000000000000042 /* Phase15ContinuousUpdatePROTests.swift in Sources */,
+				DD1100440000000000000044 /* Phase15_2ChristmasBoboHeroTests.swift in Sources */,
+				0E9969D1771D6FCFFFFA6693 /* VoiceTranslationUsageTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F987244107268C7593AB32EF /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DD1100480000000000000048 /* AnnouncementCenterView.swift in Sources */,
+				DD1100470000000000000047 /* DashboardAnnouncementCardView.swift in Sources */,
+				DD1100460000000000000046 /* AnnouncementManager.swift in Sources */,
+				DD1100450000000000000045 /* AnnouncementModels.swift in Sources */,
+				DD1100400000000000000040 /* TOEICContentVersionManager.swift in Sources */,
+				DD1100410000000000000041 /* TOEICVersionHeaderBadgeView.swift in Sources */,
+				DD1100430000000000000043 /* ChristmasGiftHeroCardView.swift in Sources */,
+				DD1100360000000000000036 /* ChristmasThemeManager.swift in Sources */,
+				BB1100010000000000000001 /* TranslationPrivacyManager.swift in Sources */,
+				DD1100280000000000000028 /* StudyStreakManager.swift in Sources */,
+				DD1100290000000000000029 /* AppShareManager.swift in Sources */,
+				DD11002A000000000000002A /* SocialLinks.swift in Sources */,
+				BB1100020000000000000002 /* TranslationPrivacyConsentSheet.swift in Sources */,
+				B39AF15E7B5C2B8EFA1B8B59 /* AdManager.swift in Sources */,
 				89BA6DE21276CCE2AEF356C3 /* App.swift in Sources */,
+				17137FA5C1A3A2D83D55A96C /* AppReviewManager.swift in Sources */,
 				2CA6619F01A8619C9694C419 /* DailyLearningView.swift in Sources */,
 				240DB7422ABFDB01F2544D65 /* DailyPracticeManager.swift in Sources */,
+				2311CEF1DB060873070A118B /* DailyRewardQuotaManager.swift in Sources */,
 				993E91EF283F86F1B15C8461 /* DashboardView.swift in Sources */,
 				FCB13D56792F4C83390106E1 /* DatabaseManager.swift in Sources */,
+				F1811963885C199F0EBAE894 /* LessonCelebrationView.swift in Sources */,
 				0DD2BE6C83FB93778C5589E6 /* LibraryView.swift in Sources */,
 				99576B11196E88677029DDEA /* MainTabView.swift in Sources */,
 				83769B4B5397CC345BD737F4 /* NotificationManager.swift in Sources */,
@@ -263,8 +759,61 @@
 				B8063F9940D5D68AEB8FAD9B /* ProgressRing.swift in Sources */,
 				B8B6B48FD75AB6A833404A8C /* QuizView.swift in Sources */,
 				1F35321366C6FF07F030EC40 /* ReviewView.swift in Sources */,
+				F524D07608F34CC21B995A3F /* ScreenshotOCRService.swift in Sources */,
+				BB1100050000000000000005 /* PersonalSavedWordsView.swift in Sources */,
+				BB1100060000000000000006 /* PhotoTranslationHistoryView.swift in Sources */,
+				E0C6049145A7B83972E4D3ED /* ScreenshotTranslationView.swift in Sources */,
 				7CBAC0AB268596DB572D741E /* SettingsView.swift in Sources */,
 				B234044ACC2794E3FFE052BD /* SoundPlayer.swift in Sources */,
+				8571D92FDD2590585D71FAFC /* SpeechRecognizerManager.swift in Sources */,
+				15DEFA9EE2670DCE5E54B65A /* TOEICAudioPlayer.swift in Sources */,
+				00B5A6FEC8BE851584CBED38 /* TOEICHomeView.swift in Sources */,
+				8DBA9E9F0A35BFD552965405 /* TOEICLearningView.swift in Sources */,
+				49C2B801D2DD616B7FA5D144 /* TOEICListeningAudioPlayer.swift in Sources */,
+				BFC84D4C0BCC04BFB90E11D1 /* TOEICListeningBank.swift in Sources */,
+				05A13EC9FD989D684528F46E /* TOEICListeningDetailView.swift in Sources */,
+				3145FBE856CBB72CE294FC82 /* TOEICListeningHomeView.swift in Sources */,
+				A618133365E00281193F0EBA /* TOEICListeningModels.swift in Sources */,
+				24F728D035D127ED62DB20DD /* TOEICListeningUsageManager.swift in Sources */,
+				4CC48BC6077D95AEBBD73C5E /* TOEICModels.swift in Sources */,
+				F7CACC3793C5BFFB0473B2D0 /* TOEICPart1Data.swift in Sources */,
+				B341DB36A66D90410FF07926 /* TOEICPart2Data.swift in Sources */,
+				90D4729947651BEE898D903D /* TOEICPart3Data.swift in Sources */,
+				3432F03875B4350DECD06E28 /* TOEICPart4Data.swift in Sources */,
+				5505A064AD7EB5153DE34DD7 /* TOEICQuestionBank.swift in Sources */,
+				8A7F58C944ECE9400C2B92EA /* TOEICTestHistoryManager.swift in Sources */,
+				822586F54422D209D7208D36 /* TOEICTestView.swift in Sources */,
+				DD1100010000000000000001 /* TOEICReadingModels.swift in Sources */,
+				DD1100020000000000000002 /* TOEICPart5Data.swift in Sources */,
+				DD1100030000000000000003 /* TOEICReadingBank.swift in Sources */,
+				DD1100510000000000000051 /* TOEICReadingBankJSONLoader.swift in Sources */,
+				DD1100520000000000000052 /* TOEICReadingWrongReviewView.swift in Sources */,
+				DD1100530000000000000053 /* TOEICReadingStatisticsView.swift in Sources */,
+				DD1100040000000000000004 /* TOEICReadingRecordManager.swift in Sources */,
+				DD1100150000000000000015 /* TOEICReadingUsageManager.swift in Sources */,
+				DD1100160000000000000016 /* PhotoTranslationUsageManager.swift in Sources */,
+				DD1100050000000000000005 /* TOEICReadingHomeView.swift in Sources */,
+				DD1100060000000000000006 /* TOEICReadingLearningView.swift in Sources */,
+				DD1100080000000000000008 /* TOEICPart6Data.swift in Sources */,
+				DD1100090000000000000009 /* TOEICReadingPart6View.swift in Sources */,
+				DD1100110000000000000011 /* TOEICPart7Data.swift in Sources */,
+				DD1100120000000000000012 /* TOEICReadingPart7View.swift in Sources */,
+				DD1100180000000000000018 /* GentleRecommendationManager.swift in Sources */,
+				DD1100190000000000000019 /* TOEICReadingMode.swift in Sources */,
+				DD1100200000000000000020 /* PurpleParrotCompanionView.swift in Sources */,
+				DD1100210000000000000021 /* GentleProRecommendationCard.swift in Sources */,
+				DD1100230000000000000023 /* TOEICReadingCompletionChoiceView.swift in Sources */,
+				DD1100240000000000000024 /* TOEICReadingTutorialView.swift in Sources */,
+				DD11002D000000000000002D /* DashboardCompletionRecommendationsView.swift in Sources */,
+				DD11002E000000000000002E /* DashboardFeatureCard.swift in Sources */,
+				DD11002F000000000000002F /* DashboardStatsGrid.swift in Sources */,
+				DD1100310000000000000031 /* BoboCelebrationParrotView.swift in Sources */,
+				DD1100320000000000000032 /* TOEICReadingShareUnlockView.swift in Sources */,
+				E8AB03A378C33D007FC157A7 /* TOEICUsageManager.swift in Sources */,
+				E67E50F3B4DE65DBF50E832A /* TranslationService.swift in Sources */,
+				A26A9BB18888510F7FC170A0 /* VoiceTranslationTutorialSheet.swift in Sources */,
+				5AFA9E5E05255E842841B44D /* VoiceTranslationUsageManager.swift in Sources */,
+				788C7CA0D8E077DC5C7679AF /* VoiceTranslationView.swift in Sources */,
 				F4437091189F0E4AA84AADEA /* Word.swift in Sources */,
 				A76E7865750C4EBC0FB63BFB /* WordCardView.swift in Sources */,
 			);
@@ -272,17 +821,73 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		31C401CF131E3064F2606633 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9A703759BCC344E67CCDB350 /* EnglishCoach */;
+			targetProxy = 9B92451C8A38A829A77C460C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		05BD7D60022C869CA0BC5215 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 21;
+				DEVELOPMENT_TEAM = 2P8SRV3VG2;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.2.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.andy.EnglishCoachTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EnglishCoach.app/EnglishCoach";
+			};
+			name = Debug;
+		};
+		0E1460B64A57540D1C7709FD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 21;
+				DEVELOPMENT_TEAM = 2P8SRV3VG2;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.2.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.andy.EnglishCoachTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EnglishCoach.app/EnglishCoach";
+			};
+			name = Release;
+		};
 		527077A67610B9BD9407CD3B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 21;
 				DEVELOPMENT_TEAM = 2P8SRV3VG2;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnglishCoach/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "EnglishCoach - 多益單字與口說教練";
+				INFOPLIST_KEY_GADApplicationIdentifier = "ca-app-pub-3940256099942544~1458002511";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "EnglishCoach 需要使用麥克風進行即時語音輸入與雙向口說翻譯練習。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "EnglishCoach 需要語音辨識權限將您的語音轉換為文字以進行翻譯。";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -291,7 +896,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andy.EnglishCoach;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -304,10 +909,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 21;
 				DEVELOPMENT_TEAM = 2P8SRV3VG2;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnglishCoach/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "EnglishCoach - 多益單字與口說教練";
+				INFOPLIST_KEY_GADApplicationIdentifier = "ca-app-pub-9011851536297498~4450047672";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "EnglishCoach 需要使用麥克風進行即時語音輸入與雙向口說翻譯練習。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "EnglishCoach 需要語音辨識權限將您的語音轉換為文字以進行翻譯。";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -316,7 +925,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andy.EnglishCoach;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -452,6 +1061,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		99C30C9F8CD5223B29A3412C /* Build configuration list for PBXNativeTarget "EnglishCoachTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				05BD7D60022C869CA0BC5215 /* Debug */,
+				0E1460B64A57540D1C7709FD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		C88FDB2940BEDA0D7C0ED2E8 /* Build configuration list for PBXNativeTarget "EnglishCoach" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -462,6 +1080,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4B14510B3ACC9201E70296A3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		197CBD01026B9290AF0905B8 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4B14510B3ACC9201E70296A3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8A2EFA48382A9BD79AA52093 /* Project object */;
 }

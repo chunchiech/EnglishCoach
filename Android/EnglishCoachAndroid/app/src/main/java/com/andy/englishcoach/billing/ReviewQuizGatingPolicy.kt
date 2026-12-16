@@ -2,8 +2,8 @@ package com.andy.englishcoach.billing
 
 /**
  * Policy governing access to Review Center quizzes.
- * Free: Can take review quiz while daily quota remains. Quota exhausted -> Paywall.
- * Premium: Unlimited access to review quizzes regardless of quota.
+ * Review Center is completely free for all users (Free and Premium).
+ * No paywall or quota gating applies to Review Center.
  */
 sealed interface ReviewQuizGatingPolicy {
     fun canStartReviewQuiz(remainingQuota: Int, reviewWordCount: Int): Boolean
@@ -11,11 +11,11 @@ sealed interface ReviewQuizGatingPolicy {
 
     data object Free : ReviewQuizGatingPolicy {
         override fun canStartReviewQuiz(remainingQuota: Int, reviewWordCount: Int): Boolean {
-            return remainingQuota > 0 && reviewWordCount > 0
+            return reviewWordCount > 0
         }
 
         override fun shouldShowPaywallOnReviewQuiz(remainingQuota: Int, reviewWordCount: Int): Boolean {
-            return remainingQuota <= 0 && reviewWordCount > 0
+            return false
         }
     }
 

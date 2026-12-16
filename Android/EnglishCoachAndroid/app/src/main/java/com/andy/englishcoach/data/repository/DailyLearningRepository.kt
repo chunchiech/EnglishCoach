@@ -24,7 +24,8 @@ import java.time.format.DateTimeFormatter
 class DailyLearningRepository(
     private val database: EnglishCoachDatabase,
     private val preferences: DailyLearningPreferences,
-    private val clock: Clock = Clock.systemDefaultZone()
+    private val clock: Clock = Clock.systemDefaultZone(),
+    private val onboardingPreferences: com.andy.englishcoach.onboarding.data.OnboardingPreferences? = null
 ) {
 
     companion object {
@@ -77,7 +78,13 @@ class DailyLearningRepository(
 
         val savedDate = preferences.getTodayWordsDate(level)
         val selectedIds = if (savedDate == today) {
-            preferences.getTodayWordIds(level)
+            val ids = preferences.getTodayWordIds(level)
+            if (ids.isEmpty() && !isTierCompleted(target)) {
+                preferences.clearDailyCache(level)
+                emptyList()
+            } else {
+                ids
+            }
         } else {
             emptyList()
         }
@@ -88,6 +95,9 @@ class DailyLearningRepository(
             // Ensure target level isolation and maintain cached order
             val dict = fetched.filter { it.level == level }.associateBy { it.id }
             words = selectedIds.mapNotNull { dict[it] }.toMutableList()
+            if (words.isEmpty() && !isTierCompleted(target)) {
+                preferences.clearDailyCache(level)
+            }
         }
 
         // If cached words are fewer than desired target count, select remaining from DB
@@ -112,16 +122,24 @@ class DailyLearningRepository(
                     .filter { it.id !in selectedIdSet }
 
                 if (unlearnedCandidates.isNotEmpty()) {
-                    val toAdd = unlearnedCandidates.take(remainingSlot)
+                    val selectedScenarios = onboardingPreferences?.getSelectedLearningContexts().orEmpty()
+                    val toAdd = if (selectedScenarios.isNotEmpty()) {
+                        sampleWithAResWeights(unlearnedCandidates, remainingSlot, selectedScenarios)
+                    } else {
+                        unlearnedCandidates.take(remainingSlot)
+                    }
                     words.addAll(toAdd)
                     selectedIdSet.addAll(toAdd.map { it.id })
                 }
             }
 
             // Save the stable daily selected word IDs into preferences
+            // Only non-empty word lists are persisted to prevent locking in an empty session
             if (words.isNotEmpty()) {
                 preferences.setTodayWordsDate(level, today)
                 preferences.setTodayWordIds(level, words.map { it.id })
+            } else {
+                preferences.clearDailyCache(level)
             }
         }
 
@@ -159,7 +177,65 @@ class DailyLearningRepository(
         )
     }
 
+    fun countWordsByLevel(level: String): Int {
+        return database.vocabularyDao().countWordsByLevel(level)
+    }
+
+    fun countUnlearnedWordsByLevel(level: String): Int {
+        return database.vocabularyDao().countUnlearnedWordsByLevel(level)
+    }
+
+    fun isTierCompleted(target: ToeicTarget = getUserTargetLevel()): Boolean {
+        val level = target.rawLevel
+        val total = countWordsByLevel(level)
+        val unlearned = countUnlearnedWordsByLevel(level)
+        return total > 0 && unlearned == 0
+    }
+
     fun clearCache(level: String? = null) {
         preferences.clearDailyCache(level)
+    }
+
+    fun clearDailyCache(level: String? = null) {
+        preferences.clearDailyCache(level)
+    }
+
+    /**
+     * Reads existing SM-2 word progress without creating or mutating any record.
+     */
+    fun getWordProgress(word: String): com.andy.englishcoach.data.database.entity.WordProgressEntity? {
+        return database.wordProgressDao().getProgress(word)
+    }
+
+    /**
+     * A-Res weighted reservoir sampling matching iOS PersonalizedOnboardingPreferences:
+     * priority 1 = 3.0x, priority 2 = 2.0x, priority 3+ = 1.5x, unmatched = 1.0x.
+     */
+    private fun sampleWithAResWeights(
+        candidates: List<VocabularyEntity>,
+        count: Int,
+        selectedScenarios: List<String>
+    ): List<VocabularyEntity> {
+        if (candidates.size <= count) return candidates
+        val random = kotlin.random.Random.Default
+        return candidates
+            .map { entity ->
+                val idx = selectedScenarios.indexOfFirst { scenario ->
+                    entity.topic.contains(scenario, ignoreCase = true) ||
+                        entity.subtopic.contains(scenario, ignoreCase = true)
+                }
+                val weight = when (idx) {
+                    0 -> 3.0
+                    1 -> 2.0
+                    in 2..Int.MAX_VALUE -> 1.5
+                    else -> 1.0
+                }
+                val u = random.nextDouble(from = 1e-9, until = 1.0)
+                val key = Math.pow(u, 1.0 / weight)
+                entity to key
+            }
+            .sortedByDescending { it.second }
+            .take(count)
+            .map { it.first }
     }
 }

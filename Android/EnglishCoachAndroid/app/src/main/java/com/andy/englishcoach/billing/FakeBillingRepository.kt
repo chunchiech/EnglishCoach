@@ -48,7 +48,7 @@ class FakeBillingRepository(
     }
 
     override fun getProducts(): List<PremiumProductInfo> {
-        return PremiumProduct.entries.map { it.productInfo }
+        return PremiumProduct.purchasableProducts.map { it.productInfo }
     }
 
     override suspend fun refreshEntitlements(): PremiumEntitlement {
@@ -56,6 +56,9 @@ class FakeBillingRepository(
     }
 
     override suspend fun purchase(product: PremiumProduct): BillingResult {
+        if (product == PremiumProduct.LIFETIME || product.isOneTime) {
+            return BillingResult.Error("終身方案已停止販售，請選擇月訂閱或年訂閱方案")
+        }
         if (simulateCancellation) {
             return BillingResult.Cancelled("已取消購買")
         }

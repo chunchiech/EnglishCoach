@@ -68,6 +68,7 @@ class SettingsViewModel(
                 displayName = settingsPreferences.getDisplayName(),
                 avatarEmoji = settingsPreferences.getAvatarEmoji(),
                 hapticFeedbackEnabled = settingsPreferences.isHapticFeedbackEnabled(),
+                autoSpeakEnabled = settingsPreferences.isAutoSpeakEnabled(),
                 targetLevel = userLevel,
                 todayCompletedCount = practiceCount,
                 dailyTarget = currentDailyTarget,
@@ -82,6 +83,11 @@ class SettingsViewModel(
                 reminderTimeText = reminderTimeStr
             )
         }
+    }
+
+    fun toggleAutoSpeak(enabled: Boolean) {
+        settingsPreferences.setAutoSpeakEnabled(enabled)
+        _uiState.update { it.copy(autoSpeakEnabled = enabled) }
     }
 
     fun selectDailyTarget(target: Int): Boolean {

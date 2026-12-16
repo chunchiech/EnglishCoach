@@ -19,16 +19,35 @@ public struct QuizView: View {
     @State private var quizResults: [(word: Word, isCorrect: Bool, chosenAnswer: String)] = []
     @State private var showPaywall = false
     @State private var showTargetReachedAlert = false
+    @State private var showAdErrorAlert = false
+    @State private var showCelebrationSheet = false
+    @State private var hasUnlockedBonusPractices = false
     
     @StateObject private var practiceManager = DailyPracticeManager.shared
     @StateObject private var premiumManager = PremiumManager.shared
+    @StateObject private var voiceTranslationManager = VoiceTranslationUsageManager.shared
     
     public var onComplete: () -> Void
     public var onNavigateToReview: (() -> Void)?
+    public var onNavigateToTranslation: (() -> Void)?
+    public var onNavigateToListening: (() -> Void)?
+    public var onNavigateToReading: (() -> Void)?
+    public var onStartExtraWords: (() -> Void)?
     
-    public init(onComplete: @escaping () -> Void, onNavigateToReview: (() -> Void)? = nil) {
+    public init(
+        onComplete: @escaping () -> Void,
+        onNavigateToReview: (() -> Void)? = nil,
+        onNavigateToTranslation: (() -> Void)? = nil,
+        onNavigateToListening: (() -> Void)? = nil,
+        onNavigateToReading: (() -> Void)? = nil,
+        onStartExtraWords: (() -> Void)? = nil
+    ) {
         self.onComplete = onComplete
         self.onNavigateToReview = onNavigateToReview
+        self.onNavigateToTranslation = onNavigateToTranslation
+        self.onNavigateToListening = onNavigateToListening
+        self.onNavigateToReading = onNavigateToReading
+        self.onStartExtraWords = onStartExtraWords
     }
     
     public var body: some View {
@@ -56,6 +75,9 @@ public struct QuizView: View {
                 }
             }
             .onAppear {
+                // 如果已經在成果驗收頁（showScorecard），或者題目已經生成，絕不可觸發付費牆或重新生成題目
+                guard !showScorecard && questions.isEmpty else { return }
+                
                 if !premiumManager.isPremium && practiceManager.isDailyLimitReached {
                     showPaywall = true
                 } else {
@@ -63,7 +85,46 @@ public struct QuizView: View {
                 }
             }
             .sheet(isPresented: $showPaywall) {
-                PremiumView()
+                PremiumView(context: .quiz)
+            }
+            .sheet(isPresented: $showCelebrationSheet) {
+                LessonCelebrationView(
+                    onNavigateToTranslation: {
+                        onComplete()
+                        dismiss()
+                        onNavigateToTranslation?()
+                    },
+                    onNavigateToReview: {
+                        onComplete()
+                        dismiss()
+                        onNavigateToReview?()
+                    },
+                    onNavigateToListening: {
+                        onComplete()
+                        dismiss()
+                        onNavigateToListening?()
+                    },
+                    onNavigateToReading: {
+                        onComplete()
+                        dismiss()
+                        onNavigateToReading?()
+                    },
+                    onDismiss: {
+                        onComplete()
+                        dismiss()
+                    }
+                )
+            }
+            .onChange(of: showPaywall) { isShowing in
+                if !isShowing {
+                    // 如果已經在成果驗收頁，付費牆關閉時絕不可自動關閉測驗頁面
+                    guard !showScorecard else { return }
+                    if !premiumManager.isPremium && practiceManager.isDailyLimitReached {
+                        dismiss()
+                    } else if questions.isEmpty {
+                        generateQuiz()
+                    }
+                }
             }
             .alert("今日目標已達成", isPresented: $showTargetReachedAlert) {
                 Button("確定", role: .cancel) {
@@ -71,6 +132,19 @@ public struct QuizView: View {
                 }
             } message: {
                 Text("您已完成今日設定的 \(practiceManager.premiumDailyTarget) 題目標！")
+            }
+            .alert("未獲得廣告獎勵", isPresented: $showAdErrorAlert) {
+                Button("重試觀看") {
+                    watchRewardedAdForComboPractice()
+                }
+                Button("開始即時翻譯") {
+                    onComplete()
+                    dismiss()
+                    onNavigateToTranslation?()
+                }
+                Button("關閉", role: .cancel) {}
+            } message: {
+                Text("廣告尚未就緒或未完成播放。您可以重試觀看解鎖額外 5 個單字＋5 題測驗，或直接體驗即時語音翻譯！")
             }
         }
     }
@@ -292,7 +366,7 @@ public struct QuizView: View {
                 currentIndex += 1
             }
         } else {
-            // Rule 5: Commit immediately upon completing the 10th question before showing scorecard
+            // Zero Ad Interference: commit session and show scorecard directly without interstitial ads
             commitQuizSession()
             withAnimation(.spring()) {
                 showScorecard = true
@@ -312,15 +386,52 @@ public struct QuizView: View {
     }
     
     private func generateQuiz() {
-        // Fetch today's words to build quiz
-        let todayWords = DatabaseManager.shared.getTodayWords(isPremium: premiumManager.isPremium)
+        showScorecard = false
+        // Free user: 10 base questions, or remaining questions if rewarded combo unlocked
+        let quizTargetCount: Int = {
+            if premiumManager.isPremium {
+                return practiceManager.premiumDailyTarget == -1 ? 10 : practiceManager.premiumDailyTarget
+            }
+            if practiceManager.todayRewardedQuizGrantsCount > 0 {
+                return max(1, min(practiceManager.totalRemainingQuestions, DailyPracticeManager.rewardedBonusQuestions))
+            }
+            return DailyPracticeManager.maxFreeDailyQuestions
+        }()
         
-        if todayWords.isEmpty {
+        let completedTodayWordIds = practiceManager.getCompletedWordIdsToday()
+        let todayWords = DatabaseManager.shared.getTodayWords(limit: 50, isPremium: premiumManager.isPremium)
+        
+        // 1. Prioritize today's words that haven't been quizzed yet today
+        var selectedWords: [Word] = []
+        for word in todayWords {
+            if !completedTodayWordIds.contains(word.id) {
+                selectedWords.append(word)
+                if selectedWords.count >= quizTargetCount { break }
+            }
+        }
+        
+        // 2. Supplement with fresh words from question bank / database excluding already completed words
+        if selectedWords.count < quizTargetCount {
+            let needed = quizTargetCount - selectedWords.count
+            var excludeIds = completedTodayWordIds
+            excludeIds.formUnion(selectedWords.map { $0.id })
+            let extraWords = DatabaseManager.shared.getWordsForQuizSupplement(excluding: excludeIds, count: needed)
+            selectedWords.append(contentsOf: extraWords)
+        }
+        
+        // 3. Fallback: if database has very few words, fill with available words
+        if selectedWords.count < quizTargetCount {
+            let needed = quizTargetCount - selectedWords.count
+            let currentIds = Set(selectedWords.map { $0.id })
+            let fallbackWords = DatabaseManager.shared.getWordsForQuizSupplement(excluding: currentIds, count: needed)
+            selectedWords.append(contentsOf: fallbackWords)
+        }
+        
+        if selectedWords.isEmpty {
             return
         }
         
-        // Take up to 10 random words from today's list for the quiz
-        let selectedWords = todayWords.shuffled().prefix(10)
+        selectedWords.shuffle()
         
         var generatedQuestions: [QuizQuestion] = []
         for word in selectedWords {
@@ -443,44 +554,35 @@ public struct QuizView: View {
             
             // Action Buttons
             VStack(spacing: 12) {
-                if wrongWordsCount > 0 {
-                    Button(action: {
-                        onComplete()
-                        dismiss()
-                        onNavigateToReview?()
-                    }) {
-                        HStack(spacing: 6) {
-                            Text("前往智慧複習中心 ➜")
-                            Image(systemName: "calendar.badge.clock")
-                        }
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            LinearGradient(
-                                colors: [.purple, .blue],
-                                startPoint: .leading,
-                                endPoint: .trailing
+                if premiumManager.isPremium {
+                    if wrongWordsCount > 0 {
+                        Button(action: {
+                            onComplete()
+                            dismiss()
+                            onNavigateToReview?()
+                        }) {
+                            HStack(spacing: 6) {
+                                Text("前往智慧複習中心 ➜")
+                                Image(systemName: "calendar.badge.clock")
+                            }
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(
+                                LinearGradient(
+                                    colors: [.purple, .blue],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
                             )
-                        )
-                        .cornerRadius(16)
-                        .shadow(color: Color.purple.opacity(0.3), radius: 8, x: 0, y: 4)
+                            .cornerRadius(16)
+                            .shadow(color: Color.purple.opacity(0.3), radius: 8, x: 0, y: 4)
+                        }
                     }
                     
                     Button(action: {
-                        onComplete()
-                        dismiss()
-                    }) {
-                        Text("返回首頁")
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundColor(.secondary)
-                            .padding(.vertical, 4)
-                    }
-                } else {
-                    Button(action: {
-                        onComplete()
-                        dismiss()
+                        showCelebrationSheet = true
                     }) {
                         Text("太棒了，完成今日學習 ➜")
                             .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -497,10 +599,298 @@ public struct QuizView: View {
                             .cornerRadius(16)
                             .shadow(color: Color.green.opacity(0.3), radius: 8, x: 0, y: 4)
                     }
+                } else if hasUnlockedBonusPractices {
+                    VStack(spacing: 6) {
+                        Text("🎉 已成功解鎖額外 5 個單字＋5 題測驗！")
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .foregroundColor(.purple)
+                        Text("您可以立即學習額外 5 個單字卡，也可以選擇今天就完成。")
+                            .font(.system(size: 13))
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.purple.opacity(0.08))
+                    .cornerRadius(12)
+                    
+                    Button(action: {
+                        onComplete()
+                        dismiss()
+                        onStartExtraWords?()
+                    }) {
+                        Text("開始學習額外 5 個單字卡 ➜")
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(
+                                LinearGradient(
+                                    colors: [.purple, .blue],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .cornerRadius(16)
+                            .shadow(color: Color.purple.opacity(0.3), radius: 8, x: 0, y: 4)
+                    }
+                    
+                    Button(action: {
+                        showCelebrationSheet = true
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark.seal.fill")
+                            Text("今天就完成 🎉")
+                        }
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundColor(.green)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color.green.opacity(0.12))
+                        .cornerRadius(14)
+                    }
+                    
+                    Button(action: {
+                        onComplete()
+                        dismiss()
+                        onNavigateToTranslation?()
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "waveform.and.mic")
+                            Text("前往即時語音翻譯 ➜")
+                        }
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundColor(.purple)
+                        .padding(.vertical, 4)
+                    }
+                    
+                    Button(action: {
+                        onComplete()
+                        dismiss()
+                    }) {
+                        Text("返回首頁")
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .padding(.vertical, 2)
+                    }
+                } else if practiceManager.canClaimDailyComboReward {
+                    VStack(spacing: 6) {
+                        Text("今天練習得很棒！")
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundColor(.primary)
+                        Text("你可以先結束今天的課程，也可以繼續挑戰更多英文內容。")
+                            .font(.system(size: 13))
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.purple.opacity(0.08))
+                    .cornerRadius(14)
+                    
+                    Button(action: {
+                        showCelebrationSheet = true
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark.seal.fill")
+                            Text("今天就完成 🎉")
+                        }
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(
+                            LinearGradient(
+                                colors: [.green, .blue],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(16)
+                        .shadow(color: Color.green.opacity(0.3), radius: 8, x: 0, y: 4)
+                    }
+                    
+                    Button(action: {
+                        watchRewardedAdForComboPractice()
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "play.circle.fill")
+                            Text("觀看廣告解鎖額外 5 個單字＋5 題測驗 ➜")
+                        }
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .background(
+                            LinearGradient(
+                                colors: [.orange, .purple],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(16)
+                        .shadow(color: Color.purple.opacity(0.3), radius: 8, x: 0, y: 4)
+                    }
+                    
+                    Button(action: {
+                        onComplete()
+                        dismiss()
+                        onNavigateToTranslation?()
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "waveform.and.mic")
+                            Text("開始即時翻譯（剩餘 \(voiceTranslationManager.remainingFreeTranslations) 句免費）➜")
+                        }
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundColor(.purple)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.purple.opacity(0.1))
+                        .cornerRadius(14)
+                    }
+                    
+                    Button(action: {
+                        showPaywall = true
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "crown.fill")
+                            Text("升級 Premium（無限單字與測驗）➜")
+                        }
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundColor(.secondary)
+                    }
+                    
+                    if wrongWordsCount > 0 {
+                        Button(action: {
+                            onComplete()
+                            dismiss()
+                            onNavigateToReview?()
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "calendar.badge.clock")
+                                Text("前往智慧複習中心 (\(wrongWordsCount) 題)")
+                            }
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundColor(.secondary)
+                        }
+                    }
+                    
+                    Button(action: {
+                        onComplete()
+                        dismiss()
+                    }) {
+                        Text("返回首頁")
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .padding(.vertical, 2)
+                    }
+                } else {
+                    VStack(spacing: 6) {
+                        Text("太棒了！單字練習完成 🎉")
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .foregroundColor(.primary)
+                        Text("今天的單字與測驗已完成，還可以繼續練習英文！")
+                            .font(.system(size: 13))
+                            .foregroundColor(.secondary)
+                        Text("接下來試試即時語音翻譯，使用今日剩餘的免費翻譯額度。")
+                            .font(.system(size: 12))
+                            .foregroundColor(.purple)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.purple.opacity(0.08))
+                    .cornerRadius(12)
+                    
+                    Button(action: {
+                        showCelebrationSheet = true
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark.seal.fill")
+                            Text("今天就完成 🎉")
+                        }
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(
+                            LinearGradient(
+                                colors: [.green, .blue],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(16)
+                        .shadow(color: Color.green.opacity(0.3), radius: 8, x: 0, y: 4)
+                    }
+                    
+                    Button(action: {
+                        onComplete()
+                        dismiss()
+                        onNavigateToTranslation?()
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "waveform.and.mic")
+                            Text("開始即時翻譯 ➜")
+                        }
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(
+                            LinearGradient(
+                                colors: [.indigo, .purple],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(16)
+                        .shadow(color: Color.purple.opacity(0.3), radius: 8, x: 0, y: 4)
+                    }
+                    
+                    if wrongWordsCount > 0 {
+                        Button(action: {
+                            onComplete()
+                            dismiss()
+                            onNavigateToReview?()
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "calendar.badge.clock")
+                                Text("前往智慧複習中心 (\(wrongWordsCount) 個單字) ➜")
+                            }
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundColor(.purple)
+                        }
+                    }
+                    
+                    Button(action: {
+                        onComplete()
+                        dismiss()
+                    }) {
+                        Text("返回首頁")
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .foregroundColor(.secondary)
+                            .padding(.vertical, 2)
+                    }
                 }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 20)
+        }
+    }
+    
+    private func watchRewardedAdForComboPractice() {
+        guard !premiumManager.isPremium && practiceManager.canClaimDailyComboReward else { return }
+        AdManager.shared.showRewardedAd { sessionID in
+            let granted = practiceManager.grantDailyComboReward(sessionID: sessionID)
+            if granted {
+                withAnimation {
+                    hasUnlockedBonusPractices = true
+                }
+            } else {
+                showAdErrorAlert = true
+            }
+        } onDismissed: {
+            // Dismissed without completing ad
         }
     }
     

@@ -82,7 +82,12 @@ data class QuizUiState(
     val answers: List<QuizAnswer> = emptyList(),
     val isLoading: Boolean = true,
     val isSessionCompleted: Boolean = false,
-    val result: QuizResult? = null
+    val showPaywall: Boolean = false,
+    val result: QuizResult? = null,
+    val canClaimRewardedCombo: Boolean = false,
+    val hasClaimedRewardedCombo: Boolean = false,
+    val showComboUnlockedPrompt: Boolean = false,
+    val isExtraSession: Boolean = false
 ) {
     val currentQuestion: QuizQuestion?
         get() = if (currentIndex in questions.indices) questions[currentIndex] else null

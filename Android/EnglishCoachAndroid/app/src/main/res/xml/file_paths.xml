@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="photo_translation_cache"
+        path="photo_translation/" />
+</paths>

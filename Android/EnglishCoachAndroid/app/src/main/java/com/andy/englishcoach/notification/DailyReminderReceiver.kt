@@ -47,11 +47,11 @@ class DailyReminderReceiver : BroadcastReceiver() {
 
         val notification = NotificationCompat.Builder(context, DailyReminderScheduler.NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("設定每日學習提醒")
-            .setContentText("每天提醒你回來學英文，選一個適合你的時間背單字！")
+            .setContentTitle("EnglishCoach 每日學習提醒")
+            .setContentText("該來練習多益單字囉！每天 10 題核心詞彙，輕鬆掌握多益發音與聽力！")
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("每天提醒你回來學英文！選一個適合你的時間，讓 EnglishCoach 每天提醒你背單字。")
+                    .bigText("該來練習多益單字囉！每天花 5 分鐘完成 10 題核心多益單字與複習，穩定累積你的金色證書實力！")
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(tapPendingIntent)

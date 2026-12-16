@@ -32,6 +32,8 @@ public class PremiumManager: ObservableObject {
     // Entitlement State (Source of Truth: StoreKit 2)
     @Published public private(set) var isPremium: Bool = false
     @Published public private(set) var activeProductID: String? = nil
+    @Published public private(set) var isEligibleForAnnualIntroOffer: Bool = false
+    @Published public private(set) var isEligibleForMonthlyIntroOffer: Bool = false
     
     // UI State
     @Published public var isLoading: Bool = false
@@ -75,17 +77,21 @@ public class PremiumManager: ObservableObject {
             for p in products {
                 switch p.id {
                 case Self.monthlySubscriptionID:
-                    if self.monthlyProduct?.id != p.id {
-                        self.monthlyProduct = p
+                    self.monthlyProduct = p
+                    if let sub = p.subscription, sub.introductoryOffer?.paymentMode == .freeTrial {
+                        self.isEligibleForMonthlyIntroOffer = await sub.isEligibleForIntroOffer
+                    } else {
+                        self.isEligibleForMonthlyIntroOffer = false
                     }
                 case Self.annualSubscriptionID:
-                    if self.annualProduct?.id != p.id {
-                        self.annualProduct = p
+                    self.annualProduct = p
+                    if let sub = p.subscription, sub.introductoryOffer?.paymentMode == .freeTrial {
+                        self.isEligibleForAnnualIntroOffer = await sub.isEligibleForIntroOffer
+                    } else {
+                        self.isEligibleForAnnualIntroOffer = false
                     }
                 case Self.legacyLifetimeProductID:
-                    if self.legacyProduct?.id != p.id {
-                        self.legacyProduct = p
-                    }
+                    self.legacyProduct = p
                 default:
                     break
                 }
@@ -94,6 +100,101 @@ public class PremiumManager: ObservableObject {
         } catch {
             print("StoreKit: Failed to load products: \(error.localizedDescription)")
         }
+    }
+    
+    /// Evaluates free trial days for a product based on its StoreKit introductory offer and Apple trial eligibility.
+    /// Operates dynamically based on the actual StoreKit / App Store Connect product configuration.
+    public nonisolated static func evaluateFreeTrialDays(
+        for productID: String,
+        paymentMode: Product.SubscriptionOffer.PaymentMode?,
+        periodUnit: Product.SubscriptionPeriod.Unit?,
+        periodValue: Int?,
+        isEligible: Bool
+    ) -> Int? {
+        guard isEligible,
+              paymentMode == .freeTrial,
+              let unit = periodUnit,
+              let value = periodValue,
+              value > 0 else {
+            return nil
+        }
+        let days: Int
+        switch unit {
+        case .day:
+            days = value
+        case .week:
+            days = value * 7
+        default:
+            return nil
+        }
+        return days
+    }
+    
+    /// Returns the number of free trial days if and only if the product actually has a Free Trial introductory offer configured in StoreKit / App Store Connect AND the user is eligible.
+    public func eligibleFreeTrialDays(for product: Product?) -> Int? {
+        guard let product = product,
+              let sub = product.subscription,
+              let intro = sub.introductoryOffer else {
+            return nil
+        }
+        let isEligible: Bool
+        if product.id == Self.annualSubscriptionID {
+            isEligible = isEligibleForAnnualIntroOffer
+        } else if product.id == Self.monthlySubscriptionID {
+            isEligible = isEligibleForMonthlyIntroOffer
+        } else {
+            isEligible = false
+        }
+        return Self.evaluateFreeTrialDays(
+            for: product.id,
+            paymentMode: intro.paymentMode,
+            periodUnit: intro.period.unit,
+            periodValue: intro.period.value,
+            isEligible: isEligible
+        )
+    }
+    
+    /// Calculates the approximate monthly equivalent price for an annual subscription.
+    /// E.g. NT$490 / 12 = NT$40.83... -> rounded to 41 (or 40.8).
+    public nonisolated static func calculateAnnualEquivalentMonthly(annualPrice: Decimal) -> Int? {
+        let val = Double(truncating: annualPrice as NSNumber)
+        guard val > 0 else { return nil }
+        return Int((val / 12.0).rounded())
+    }
+    
+    /// Formatted approximate monthly equivalent price (e.g. "約 NT$40.8／月").
+    public nonisolated static func calculateAnnualEquivalentMonthlyFormatted(annualPrice: Decimal) -> String {
+        let val = Double(truncating: annualPrice as NSNumber)
+        guard val > 0 else { return "約 NT$40.8／月" }
+        let perMonth = val / 12.0
+        return String(format: "約 NT$%.1f／月", perMonth)
+    }
+    
+    /// Calculates the dollar amount savings of the annual plan compared to paying monthly for 12 months.
+    /// E.g. (99 * 12 - 490) = (1188 - 490) = 698.
+    public nonisolated static func calculateAnnualSavingsAmount(annualPrice: Decimal, monthlyPrice: Decimal) -> Int? {
+        let annual = Double(truncating: annualPrice as NSNumber)
+        let monthly = Double(truncating: monthlyPrice as NSNumber)
+        let fullYearMonthly = monthly * 12.0
+        guard fullYearMonthly > annual, annual > 0, fullYearMonthly > 0 else {
+            return nil
+        }
+        return Int((fullYearMonthly - annual).rounded())
+    }
+    
+    /// Calculates the percentage savings of the annual plan compared to paying monthly for 12 months.
+    /// Basis: (monthlyPrice * 12 - annualPrice) / (monthlyPrice * 12)
+    /// E.g. (99 * 12 - 490) / (99 * 12) = (1188 - 490) / 1188 = 58.75% -> 58% (.rounded(.down)).
+    /// Returns nil if annual price does not offer savings or inputs are invalid.
+    public nonisolated static func calculateAnnualSavingsPercentage(annualPrice: Decimal, monthlyPrice: Decimal) -> Int? {
+        let annual = Double(truncating: annualPrice as NSNumber)
+        let monthly = Double(truncating: monthlyPrice as NSNumber)
+        let fullYearMonthly = monthly * 12.0
+        guard fullYearMonthly > annual, annual > 0, fullYearMonthly > 0 else {
+            return nil
+        }
+        let percentage = Int(((fullYearMonthly - annual) / fullYearMonthly * 100.0).rounded(.down))
+        return percentage > 0 ? percentage : nil
     }
     
     public func clearMessages() {
@@ -120,6 +221,12 @@ public class PremiumManager: ObservableObject {
                 let transaction = try checkVerified(verification)
                 await transaction.finish()
                 await refreshEntitlements()
+                if !wasPremium && isPremium {
+                    // First activation: ensure default daily target is set to 10
+                    if UserDefaults.standard.object(forKey: "premium_daily_target") == nil {
+                        DailyPracticeManager.shared.setPremiumDailyTarget(DailyPracticeManager.defaultPremiumDailyTarget)
+                    }
+                }
                 if wasPremium && initialActiveID != activeProductID {
                     purchaseSuccessMessage = "感謝購買！您已成功變更 EnglishCoach 會員方案！"
                 } else {
@@ -222,6 +329,16 @@ public class PremiumManager: ObservableObject {
         }
         if self.activeProductID != activeID {
             self.activeProductID = activeID
+        }
+        if let sub = annualProduct?.subscription, sub.introductoryOffer?.paymentMode == .freeTrial {
+            self.isEligibleForAnnualIntroOffer = await sub.isEligibleForIntroOffer
+        } else if annualProduct != nil {
+            self.isEligibleForAnnualIntroOffer = false
+        }
+        if let sub = monthlyProduct?.subscription, sub.introductoryOffer?.paymentMode == .freeTrial {
+            self.isEligibleForMonthlyIntroOffer = await sub.isEligibleForIntroOffer
+        } else if monthlyProduct != nil {
+            self.isEligibleForMonthlyIntroOffer = false
         }
         // Ensure UserDefaults does not hold or determine Premium entitlement
         UserDefaults.standard.removeObject(forKey: "is_premium")

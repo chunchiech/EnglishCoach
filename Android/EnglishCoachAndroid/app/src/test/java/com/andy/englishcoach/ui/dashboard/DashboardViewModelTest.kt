@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.andy.englishcoach.data.database.EnglishCoachDatabase
+import com.andy.englishcoach.data.database.entity.QuizSessionEntity
 import com.andy.englishcoach.data.database.entity.VocabularyEntity
 import com.andy.englishcoach.data.database.entity.WordProgressEntity
 import com.andy.englishcoach.data.model.ToeicTarget
@@ -290,11 +291,25 @@ class DashboardViewModelTest {
         db.wordProgressDao().insertOrUpdate(
             WordProgressEntity(word = "apple", learned = true, correctCount = 8, wrongCount = 2)
         )
+        db.quizSessionDao().insert(
+            QuizSessionEntity(
+                id = "test_session_1",
+                quizType = QuizSessionEntity.TYPE_DAILY_QUIZ,
+                timestampMs = System.currentTimeMillis(),
+                date = "2026-11-02",
+                correctCount = 8,
+                wrongCount = 2,
+                totalCount = 10,
+                levelId = "toeic_basic"
+            )
+        )
         val vm = createViewModel()
         val state = vm.calculateDashboardState()
 
         // 8 / (8 + 2) = 80.0%
-        assertEquals(80.0, state.accuracy, 0.01)
+        assertEquals(80.0, state.accuracy ?: 0.0, 0.01)
+        assertEquals("80.0%", state.accuracyDisplayText)
+        assertEquals("正式測驗總體正確率", state.accuracySubTitle)
         assertEquals(1, state.learnedWords)
     }
 
@@ -307,7 +322,7 @@ class DashboardViewModelTest {
         assertEquals(10, state.maxQuizCount)
         assertFalse(state.isUnlimitedTarget)
         assertEquals("10 題", state.dailyTargetText)
-        assertEquals(listOf(5, 10, 20, 30, 50, 100, -1), state.availableDailyTargets)
+        assertEquals(listOf(5, 10, 20, 30, 50, 100), state.availableDailyTargets)
     }
 
     @Test
@@ -324,14 +339,14 @@ class DashboardViewModelTest {
         assertEquals("20 題", state.dailyTargetText)
         assertEquals(20, settingsPrefs.getDailyTarget())
 
-        // 2. Select Unlimited (-1)
-        val resultUnlimited = vm.selectDailyTarget(DailyTargetPolicy.UNLIMITED_TARGET)
-        assertTrue(resultUnlimited)
+        // 2. Select 50
+        val result50 = vm.selectDailyTarget(50)
+        assertTrue(result50)
         state = vm.calculateDashboardState()
-        assertEquals(DailyTargetPolicy.UNLIMITED_TARGET, state.dailyTarget)
-        assertTrue(state.isUnlimitedTarget)
-        assertEquals("不限", state.dailyTargetText)
-        assertEquals(DailyTargetPolicy.UNLIMITED_TARGET, settingsPrefs.getDailyTarget())
+        assertEquals(50, state.dailyTarget)
+        assertEquals(50, state.maxQuizCount)
+        assertEquals("50 題", state.dailyTargetText)
+        assertEquals(50, settingsPrefs.getDailyTarget())
 
         // 3. Select 100
         val result100 = vm.selectDailyTarget(100)
@@ -362,6 +377,20 @@ class DashboardViewModelTest {
         val state = vm.calculateDashboardState()
         assertEquals(10, state.dailyTarget)
         assertEquals(10, state.maxQuizCount)
+    }
+
+    @Test
+    fun testMigration_deprecatedTargets_safelyMigrateTo100() {
+        val settingsPrefs = InMemorySettingsPreferences()
+        // Simulate legacy saved values: -1, 200, 300
+        settingsPrefs.setDailyTarget(-1)
+        assertEquals(100, settingsPrefs.getDailyTarget())
+
+        settingsPrefs.setDailyTarget(200)
+        assertEquals(100, settingsPrefs.getDailyTarget())
+
+        settingsPrefs.setDailyTarget(300)
+        assertEquals(100, settingsPrefs.getDailyTarget())
     }
 
     @Test

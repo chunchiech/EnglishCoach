@@ -11,14 +11,26 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Adjust
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -26,6 +38,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -61,6 +74,7 @@ object EnglishCoachIcons {
     val Calendar: ImageVector = Icons.Filled.CalendarMonth
     val CalendarClock: ImageVector = Icons.Filled.CalendarToday
     val Refresh: ImageVector = Icons.Filled.Refresh
+    val History: ImageVector = Icons.Filled.CalendarToday
     val Notification: ImageVector = androidx.compose.material.icons.Icons.Filled.Notifications
 
     // Badges / Honors
@@ -87,6 +101,19 @@ object EnglishCoachIcons {
     val Policy: ImageVector = Icons.Filled.Policy
     val Description: ImageVector = Icons.Filled.Description
     val Info: ImageVector = Icons.Filled.Info
+    val PlayArrow: ImageVector = Icons.Filled.PlayArrow
+    val Pause: ImageVector = Icons.Filled.Pause
+    val Replay: ImageVector = Icons.Filled.Replay
+    val SwapHoriz: ImageVector = Icons.Filled.SwapHoriz
+    val ContentCopy: ImageVector = Icons.Filled.ContentCopy
+    val Mic: ImageVector = Icons.Filled.Mic
+    val Camera: ImageVector = Icons.Filled.CameraAlt
+    val PhotoLibrary: ImageVector = Icons.Filled.PhotoLibrary
     val Adjust: ImageVector = Icons.Filled.Adjust
     val Vibration: ImageVector = Icons.Filled.Vibration
+    val Sparkles: ImageVector = Icons.Filled.AutoAwesome
+    val ChatBubble: ImageVector = Icons.Filled.ChatBubble
+    val AddPhoto: ImageVector = Icons.Filled.AddPhotoAlternate
+    val PlayCircle: ImageVector = Icons.Filled.PlayCircle
+    val Delete: ImageVector = Icons.Filled.Delete
 }

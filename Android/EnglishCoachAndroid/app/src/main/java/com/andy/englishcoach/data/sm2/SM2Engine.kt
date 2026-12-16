@@ -44,6 +44,8 @@ object SM2Engine {
 
     const val MIN_EASINESS_FACTOR: Double = 1.3
     const val DEFAULT_EASINESS_FACTOR: Double = 2.5
+    const val MAX_INTERVAL_DAYS: Int = 36500
+    const val MAX_REPETITION_COUNT: Int = 10000
 
     /**
      * Updates SM-2 state based on boolean correctness (matching iOS updateSM2).
@@ -59,15 +61,23 @@ object SM2Engine {
 
     /**
      * Updates SM-2 state based on raw quality rating (0..5).
+     * Mirrors iOS DatabaseManager.swift defensive bounds:
+     * - Invalid / non-finite EF falls back to DEFAULT_EASINESS_FACTOR (2.5)
+     * - repCount >= 2 uses max(1, interval) * EF with non-finite protection
+     * - interval clamped to [1, 36500] and repCount clamped to [0, 10000]
      */
     fun calculate(
         currentState: SM2State,
         quality: Int,
         reviewDate: LocalDate = LocalDate.now()
     ): SM2Result {
-        var repCount = currentState.repetitionCount
-        var interval = currentState.intervalDays
-        var ef = currentState.easinessFactor
+        var repCount = currentState.repetitionCount.coerceIn(0, MAX_REPETITION_COUNT)
+        var interval = currentState.intervalDays.coerceAtLeast(0)
+        var ef = if (currentState.easinessFactor.isFinite() && currentState.easinessFactor > 0.0) {
+            currentState.easinessFactor
+        } else {
+            DEFAULT_EASINESS_FACTOR
+        }
 
         if (quality < 3) {
             repCount = 0
@@ -76,23 +86,32 @@ object SM2Engine {
             interval = when (repCount) {
                 0 -> 1
                 1 -> 6
-                else -> round(interval.toDouble() * ef).toInt()
+                else -> {
+                    val rawInterval = maxOf(1, interval).toDouble() * ef
+                    if (rawInterval.isFinite()) {
+                        round(rawInterval).toLong().coerceIn(1L, MAX_INTERVAL_DAYS.toLong()).toInt()
+                    } else {
+                        MAX_INTERVAL_DAYS
+                    }
+                }
             }
             repCount += 1
         }
 
-        val qDouble = quality.toDouble()
-        ef = ef + (0.1 - (5.0 - qDouble) * (0.08 + (5.0 - qDouble) * 0.02))
-        if (ef < MIN_EASINESS_FACTOR) {
+        val qDouble = quality.coerceIn(0, 5).toDouble()
+        ef += (0.1 - (5.0 - qDouble) * (0.08 + (5.0 - qDouble) * 0.02))
+        if (!ef.isFinite() || ef < MIN_EASINESS_FACTOR) {
             ef = MIN_EASINESS_FACTOR
         }
 
-        val nextDate = reviewDate.plusDays(interval.toLong()).format(DATE_FORMATTER)
+        val safeInterval = interval.coerceIn(1, MAX_INTERVAL_DAYS)
+        val safeRepCount = repCount.coerceIn(0, MAX_REPETITION_COUNT)
+        val nextDate = reviewDate.plusDays(safeInterval.toLong()).format(DATE_FORMATTER)
 
         return SM2Result(
             easinessFactor = ef,
-            intervalDays = interval,
-            repetitionCount = repCount,
+            intervalDays = safeInterval,
+            repetitionCount = safeRepCount,
             nextReviewDate = nextDate
         )
     }

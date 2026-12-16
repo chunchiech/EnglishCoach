@@ -31,16 +31,16 @@ private val EnglishCoachLightColorScheme = lightColorScheme(
     tertiaryContainer = EnglishCoachColors.Orange.copy(alpha = 0.12f),
     onTertiaryContainer = EnglishCoachColors.Orange,
 
-    background = EnglishCoachColors.Background,
-    onBackground = EnglishCoachColors.TextPrimary,
+    background = EnglishCoachColors.BackgroundLight,
+    onBackground = EnglishCoachColors.TextPrimaryLight,
 
-    surface = EnglishCoachColors.Surface,
-    onSurface = EnglishCoachColors.TextPrimary,
-    surfaceVariant = EnglishCoachColors.SurfaceVariant,
-    onSurfaceVariant = EnglishCoachColors.TextSecondary,
+    surface = EnglishCoachColors.SurfaceLight,
+    onSurface = EnglishCoachColors.TextPrimaryLight,
+    surfaceVariant = EnglishCoachColors.SurfaceVariantLight,
+    onSurfaceVariant = EnglishCoachColors.TextSecondaryLight,
 
-    outline = EnglishCoachColors.Border,
-    outlineVariant = EnglishCoachColors.Border.copy(alpha = 0.6f),
+    outline = EnglishCoachColors.BorderLight,
+    outlineVariant = EnglishCoachColors.BorderLight.copy(alpha = 0.6f),
 
     error = EnglishCoachColors.Red,
     onError = Color.White,

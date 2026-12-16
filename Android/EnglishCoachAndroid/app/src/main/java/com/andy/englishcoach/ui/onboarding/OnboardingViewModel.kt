@@ -214,6 +214,7 @@ class OnboardingViewModel(
 
         // 1. Persist Target Level into DailyLearningRepository / Preferences
         learningRepository.setUserTargetLevel(target)
+        learningRepository.clearDailyCache(target.rawLevel)
 
         // 2. Persist Ordered Scenarios & Completion state
         onboardingPreferences.setSelectedLearningContexts(scenarios)
@@ -262,7 +263,7 @@ class OnboardingViewModel(
     }
 
     fun speakWord(word: String) {
-        ttsManager?.speak(word)
+        ttsManager?.speakManually(word)
     }
 
     private fun findOptionIdForTime(hour: Int, minute: Int): String {

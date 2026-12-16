@@ -41,6 +41,13 @@ object EnglishCoachGradients {
     )
 
     /**
+     * Rewarded Ad CTA gradient: Orange -> Purple (matches iOS DashboardView)
+     */
+    val orangePurple: Brush = Brush.linearGradient(
+        colors = listOf(EnglishCoachColors.Orange, EnglishCoachColors.Purple)
+    )
+
+    /**
      * Success gradient: Green -> Blue
      * Used for 100% quiz completion CTA button.
      */

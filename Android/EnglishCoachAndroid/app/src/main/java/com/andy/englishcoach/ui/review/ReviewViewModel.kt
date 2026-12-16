@@ -32,7 +32,7 @@ data class ReviewUiState(
     val isAnswered: Boolean = false,
     val answers: List<QuizAnswer> = emptyList(),
     val isQuizCompleted: Boolean = false,
-    val remainingQuota: Int = 10,
+    val remainingQuota: Int = Int.MAX_VALUE,
     val isDailyLimitReached: Boolean = false,
     val isPremium: Boolean = false
 )
@@ -40,7 +40,8 @@ data class ReviewUiState(
 class ReviewViewModel(
     private val reviewRepository: ReviewRepository,
     private val ttsManager: TtsManager? = null,
-    private val entitlementProvider: PremiumEntitlementProvider = DefaultBillingRepository()
+    private val entitlementProvider: PremiumEntitlementProvider = DefaultBillingRepository(),
+    private val studyStreakManager: com.andy.englishcoach.data.preference.StudyStreakManager? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReviewUiState())
@@ -51,25 +52,23 @@ class ReviewViewModel(
     }
 
     /**
-     * Loads due review words and updates quota status.
-     * Browsing does NOT consume quota.
+     * Loads due review words.
+     * Review Center is completely free for all users with unlimited quizzes.
      */
-    fun loadReviewWords(targetLevel: ToeicTarget? = reviewRepository.getUserTargetLevel()) {
+    fun loadReviewWords(targetLevel: ToeicTarget? = null) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val words = withContext(Dispatchers.IO) {
                 reviewRepository.getReviewWordItems(targetLevel = targetLevel)
             }
-            val quota = reviewRepository.getRemainingQuota()
             val isPremium = entitlementProvider.isPremium
-            val limitReached = if (isPremium) false else reviewRepository.isDailyLimitReached()
 
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     reviewWords = words,
-                    remainingQuota = quota,
-                    isDailyLimitReached = limitReached,
+                    remainingQuota = Int.MAX_VALUE,
+                    isDailyLimitReached = false,
                     isPremium = isPremium
                 )
             }
@@ -83,17 +82,21 @@ class ReviewViewModel(
     /**
      * Starts a review quiz session.
      * Generates questions and stores state in-memory only.
+     * Free and unlimited for all users (enforceQuota = false).
      */
-    fun startReviewQuiz(targetLevel: ToeicTarget? = reviewRepository.getUserTargetLevel()) {
+    fun startReviewQuiz(targetLevel: ToeicTarget? = null, forceRestart: Boolean = false) {
         val state = _uiState.value
         if (state.reviewWords.isEmpty()) return
+        if (!forceRestart && state.isQuizActive && state.quizQuestions.isNotEmpty() && !state.isQuizCompleted) {
+            return
+        }
 
         viewModelScope.launch {
             val questions = withContext(Dispatchers.IO) {
                 reviewRepository.generateReviewQuiz(
                     targetLevel = targetLevel,
                     limit = 10,
-                    enforceQuota = true
+                    enforceQuota = false
                 )
             }
 
@@ -112,7 +115,7 @@ class ReviewViewModel(
             }
 
             // Auto-pronounce first word
-            speakWord(questions.first().word.word)
+            ttsManager?.speakAutoReview(questions.first().word.word)
         }
     }
 
@@ -158,7 +161,7 @@ class ReviewViewModel(
                     isAnswered = false
                 )
             }
-            speakWord(state.quizQuestions[nextIndex].word.word)
+            ttsManager?.speakAutoReview(state.quizQuestions[nextIndex].word.word)
         } else {
             // Last question completed: commit atomically to Room database
             commitQuizSession()
@@ -172,21 +175,23 @@ class ReviewViewModel(
         val answersToCommit = _uiState.value.answers
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
-                reviewRepository.commitReviewQuizSession(answersToCommit)
+                reviewRepository.commitReviewQuizSession(
+                    answers = answersToCommit,
+                    consumeDailyQuota = false
+                )
             }
-            // Reload review words and update quota
+            studyStreakManager?.recordStudyActivity()
+            // Reload review words across all levels (matching iOS getReviewList)
             val updatedWords = withContext(Dispatchers.IO) {
-                reviewRepository.getReviewWordItems(targetLevel = reviewRepository.getUserTargetLevel())
+                reviewRepository.getReviewWordItems(targetLevel = null)
             }
-            val quota = reviewRepository.getRemainingQuota()
-            val limitReached = reviewRepository.isDailyLimitReached()
 
             _uiState.update {
                 it.copy(
                     isQuizCompleted = true,
                     reviewWords = updatedWords,
-                    remainingQuota = quota,
-                    isDailyLimitReached = limitReached
+                    remainingQuota = Int.MAX_VALUE,
+                    isDailyLimitReached = false
                 )
             }
         }
@@ -229,10 +234,28 @@ class ReviewViewModel(
     }
 
     fun speakWord(word: String) {
-        ttsManager?.speak(word)
+        ttsManager?.speakManually(word)
     }
 
     fun speakSentence(sentence: String) {
-        ttsManager?.speak(sentence)
+        ttsManager?.speakManuallyExample(sentence)
+    }
+
+    fun authorizeReview() {
+        ttsManager?.authorizeReview()
+    }
+
+    fun revokeReview() {
+        ttsManager?.revokeReview()
+    }
+
+    fun stopPlayback() {
+        ttsManager?.stop()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        revokeReview()
+        stopPlayback()
     }
 }

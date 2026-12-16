@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -68,9 +72,39 @@ fun ReviewCenterScreen(
     viewModel: ReviewViewModel,
     onNavigateBack: () -> Unit,
     onOpenPaywall: () -> Unit = {},
+    readingWrongCount: Int = 0,
+    onNavigateToReadingWrongReview: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(viewModel) {
+        viewModel.authorizeReview()
+        onDispose {
+            viewModel.revokeReview()
+            viewModel.stopPlayback()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    viewModel.revokeReview()
+                    viewModel.stopPlayback()
+                }
+                Lifecycle.Event.ON_START -> {
+                    viewModel.authorizeReview()
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -151,17 +185,37 @@ fun ReviewCenterScreen(
                     }
                 }
                 uiState.reviewWords.isEmpty() -> {
-                    ReviewEmptyState(onNavigateBack = onNavigateBack)
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (readingWrongCount > 0 && onNavigateToReadingWrongReview != null) {
+                            ReadingWrongReviewShortcutBanner(
+                                wrongCount = readingWrongCount,
+                                onClick = onNavigateToReadingWrongReview
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            ReviewEmptyState(onNavigateBack = onNavigateBack)
+                        }
+                    }
                 }
                 else -> {
-                    ReviewListView(
-                        reviewWords = uiState.reviewWords,
-                        isDailyLimitReached = uiState.isDailyLimitReached,
-                        onWordClick = { viewModel.selectWordForDetail(it) },
-                        onSpeakWord = { viewModel.speakWord(it) },
-                        onStartReviewQuiz = { viewModel.startReviewQuiz() },
-                        onOpenPaywall = onOpenPaywall
-                    )
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (readingWrongCount > 0 && onNavigateToReadingWrongReview != null) {
+                            ReadingWrongReviewShortcutBanner(
+                                wrongCount = readingWrongCount,
+                                onClick = onNavigateToReadingWrongReview
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            ReviewListView(
+                                reviewWords = uiState.reviewWords,
+                                isDailyLimitReached = uiState.isDailyLimitReached,
+                                onWordClick = { viewModel.selectWordForDetail(it) },
+                                onSpeakWord = { viewModel.speakWord(it) },
+                                onStartReviewQuiz = { viewModel.startReviewQuiz() },
+                                onOpenPaywall = onOpenPaywall
+                            )
+                        }
+                    }
                 }
             }
 
@@ -242,45 +296,31 @@ private fun ReviewListView(
                     }
                 }
 
-                // CTA Button
-                if (isDailyLimitReached) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .clip(EnglishCoachShapes.button)
-                            .background(EnglishCoachColors.Orange.copy(alpha = 0.12f))
-                            .clickable(
-                                role = Role.Button,
-                                onClick = onOpenPaywall
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "今日免費額度已滿（升級 Premium 無限制複習 ➜）",
-                            style = EnglishCoachTypography.button,
-                            color = EnglishCoachColors.Orange
+                // CTA Button (Review Center is completely free for all users)
+                val isStartEnabled = questionCount > 0
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .clip(EnglishCoachShapes.button)
+                        .background(
+                            if (isStartEnabled) EnglishCoachGradients.purpleBlue
+                            else androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(EnglishCoachColors.CardBorder, EnglishCoachColors.CardBorder)
+                            )
                         )
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .clip(EnglishCoachShapes.button)
-                            .background(EnglishCoachGradients.purpleBlue)
-                            .clickable(
-                                role = Role.Button,
-                                onClick = onStartReviewQuiz
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "開始複習測驗（共 ${questionCount} 題）➜",
-                            style = EnglishCoachTypography.button,
-                            color = Color.White
-                        )
-                    }
+                        .clickable(
+                            enabled = isStartEnabled,
+                            role = Role.Button,
+                            onClick = onStartReviewQuiz
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (isStartEnabled) "開始複習測驗（共 ${questionCount} 題）➜" else "目前無待複習題目",
+                        style = EnglishCoachTypography.button,
+                        color = if (isStartEnabled) Color.White else EnglishCoachColors.TextSecondary
+                    )
                 }
             }
         }
@@ -457,6 +497,48 @@ private fun ReviewWordRow(
                     maxLines = 1
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ReadingWrongReviewShortcutBanner(
+    wrongCount: Int,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = EnglishCoachSpacing.screenHorizontal, vertical = EnglishCoachSpacing.sm)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = EnglishCoachShapes.secondaryCard,
+        colors = CardDefaults.cardColors(containerColor = EnglishCoachColors.Purple.copy(alpha = 0.08f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, EnglishCoachColors.Purple.copy(alpha = 0.3f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(EnglishCoachSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "TOEIC 閱讀錯題待複習（$wrongCount 題）",
+                    style = EnglishCoachTypography.button.copy(fontSize = 14.sp, color = EnglishCoachColors.Purple)
+                )
+                Text(
+                    text = "點擊直接重做 Part 5–7 錯題（獨立於單字 SM-2 進度）",
+                    style = EnglishCoachTypography.caption.copy(fontSize = 11.sp),
+                    color = EnglishCoachColors.TextSecondary
+                )
+            }
+            Icon(
+                imageVector = EnglishCoachIcons.ChevronRight,
+                contentDescription = "前往閱讀錯題複習",
+                tint = EnglishCoachColors.Purple,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }

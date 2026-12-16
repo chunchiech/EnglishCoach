@@ -160,7 +160,8 @@ class GooglePlayBillingRepository(
 
         return withContext(Dispatchers.IO) {
             try {
-                // Subscription products (MONTHLY, ANNUAL) must be queried with ProductType.SUBS
+                // Subscription products (MONTHLY, ANNUAL) are queried with ProductType.SUBS.
+                // Lifetime (INAPP) is no longer offered as a purchasable plan.
                 val subsProductList = listOf(
                     QueryProductDetailsParams.Product.newBuilder()
                         .setProductId(PremiumProduct.MONTHLY.productId)
@@ -172,68 +173,27 @@ class GooglePlayBillingRepository(
                         .build()
                 )
 
-                // One-time products (LIFETIME) must be queried separately with ProductType.INAPP
-                // (Google Play Billing Library requires all products in a query to have the same productType)
-                val inAppProductList = listOf(
-                    QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId(PremiumProduct.LIFETIME.productId)
-                        .setProductType(BillingClient.ProductType.INAPP)
-                        .build()
-                )
-
                 val subsParams = QueryProductDetailsParams.newBuilder()
                     .setProductList(subsProductList)
-                    .build()
-
-                val inAppParams = QueryProductDetailsParams.newBuilder()
-                    .setProductList(inAppProductList)
                     .build()
 
                 val subsResult = clientAdapter.queryProductDetails(subsParams)
                 val subsCode = subsResult.billingResult.responseCode
                 Log.i(TAG, "queryProductDetails (SUBS) responseCode=$subsCode, debugMessage='${subsResult.billingResult.debugMessage}', count=${subsResult.productDetailsList?.size ?: 0}")
 
-                val inAppResult = clientAdapter.queryProductDetails(inAppParams)
-                val inAppCode = inAppResult.billingResult.responseCode
-                Log.i(TAG, "queryProductDetails (INAPP) responseCode=$inAppCode, debugMessage='${inAppResult.billingResult.debugMessage}', count=${inAppResult.productDetailsList?.size ?: 0}")
-
-                val isAnyOk = subsCode == BillingClient.BillingResponseCode.OK || inAppCode == BillingClient.BillingResponseCode.OK
-                if (isAnyOk) {
-                    val rawDetailsList = subsResult.productDetailsList.orEmpty() + inAppResult.productDetailsList.orEmpty()
+                if (subsCode == BillingClient.BillingResponseCode.OK) {
+                    val rawDetailsList = subsResult.productDetailsList.orEmpty()
                     rawDetailsList.forEach { details ->
                         Log.i(TAG, "  [ProductDetails] id=${details.productId}, type=${details.productType}, title='${details.title}'")
                         details.subscriptionOfferDetails?.forEach { subOffer ->
                             Log.i(TAG, "    SubOffer: offerId=${subOffer.offerId}, basePlanId=${subOffer.basePlanId}, tokenSuffix=${subOffer.offerToken.takeLast(4)}")
                         }
-                        val oneTime = details.oneTimePurchaseOfferDetails
-                        if (oneTime != null) {
-                            Log.i(TAG, "    OneTimeOffer: price=${oneTime.formattedPrice}, currency=${oneTime.priceCurrencyCode}, optionId=${oneTime.purchaseOptionId}, offerId=${oneTime.offerId}, tokenSuffix=${oneTime.offerToken?.takeLast(4)}")
-                        }
-                        details.oneTimePurchaseOfferDetailsList?.forEach { item ->
-                            Log.i(TAG, "    OneTimeOfferListItem: price=${item.formattedPrice}, optionId=${item.purchaseOptionId}, offerId=${item.offerId}, tokenSuffix=${item.offerToken?.takeLast(4)}")
-                        }
                     }
 
                     if (rawDetailsList.isEmpty()) {
-                        if (subsCode != BillingClient.BillingResponseCode.OK) {
-                            val error = BillingProductCatalog.Error(
-                                BillingError.fromBillingResponseCode(subsCode),
-                                subsResult.billingResult.debugMessage
-                            )
-                            _catalogState.value = error
-                            error
-                        } else if (inAppCode != BillingClient.BillingResponseCode.OK) {
-                            val error = BillingProductCatalog.Error(
-                                BillingError.fromBillingResponseCode(inAppCode),
-                                inAppResult.billingResult.debugMessage
-                            )
-                            _catalogState.value = error
-                            error
-                        } else {
-                            val empty = BillingProductCatalog.Empty
-                            _catalogState.value = empty
-                            empty
-                        }
+                        val empty = BillingProductCatalog.Empty
+                        _catalogState.value = empty
+                        empty
                     } else {
                         rawDetailsList.forEach { details ->
                             productDetailsCache[details.productId] = details
@@ -250,7 +210,7 @@ class GooglePlayBillingRepository(
                         available
                     }
                 } else {
-                    Log.e(TAG, "queryProductDetails FAILED: SUBS responseCode=$subsCode, debugMessage='${subsResult.billingResult.debugMessage}'; INAPP responseCode=$inAppCode, debugMessage='${inAppResult.billingResult.debugMessage}'")
+                    Log.e(TAG, "queryProductDetails FAILED: SUBS responseCode=$subsCode, debugMessage='${subsResult.billingResult.debugMessage}'")
                     val error = BillingProductCatalog.Error(
                         BillingError.fromBillingResponseCode(subsCode),
                         subsResult.billingResult.debugMessage
@@ -272,6 +232,10 @@ class GooglePlayBillingRepository(
      * UI components must invoke this via BillingRepository rather than calling BillingClient directly.
      */
     override suspend fun purchase(product: PremiumProduct): BillingResult {
+        if (product == PremiumProduct.LIFETIME || product.isOneTime) {
+            Log.w(TAG, "purchase() rejected for ${product.productId}: Lifetime plan is discontinued")
+            return BillingResult.Error("終身方案已停止販售，請選擇月訂閱或年訂閱方案")
+        }
         val activity = activityProvider?.invoke() ?: currentActivity
         return if (activity != null) {
             purchase(activity, product)
@@ -285,6 +249,10 @@ class GooglePlayBillingRepository(
      */
     suspend fun purchase(activity: Activity, product: PremiumProduct): BillingResult {
         Log.i(TAG, "purchase() requested for ${product.productId} (isSubscription=${product.isSubscription})")
+        if (product == PremiumProduct.LIFETIME || product.isOneTime) {
+            Log.w(TAG, "purchase() rejected for ${product.productId}: Lifetime plan is discontinued")
+            return BillingResult.Error("終身方案已停止販售，請選擇月訂閱或年訂閱方案")
+        }
         if (!clientAdapter.isReady) {
             Log.w(TAG, "purchase() failed: BillingClient is not ready")
             return BillingResult.Error("目前無法使用 Google Play 付款服務")
@@ -308,35 +276,17 @@ class GooglePlayBillingRepository(
         // Subscriptions require a valid offerToken from Google Play
         if (product.isSubscription) {
             val offers = productDetails.subscriptionOfferDetails.orEmpty()
-            val offerToken = if (product == PremiumProduct.ANNUAL) {
-                // Priority: select 7-day free trial offer (priceAmountMicros == 0L), fallback to base plan
-                val trialOffer = offers.firstOrNull { offer ->
-                    offer.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L }
-                }
-                trialOffer?.offerToken ?: offers.firstOrNull()?.offerToken
-            } else {
-                offers.firstOrNull()?.offerToken
-            }
+            // Priority: select standard base recurring offer without free trial phase (priceAmountMicros > 0L)
+            // Applied to both Monthly and Annual to guarantee direct payment with zero trial days
+            val standardOffer = offers.firstOrNull { offer ->
+                offer.pricingPhases.pricingPhaseList.none { it.priceAmountMicros == 0L }
+            } ?: offers.firstOrNull()
+
+            val offerToken = standardOffer?.offerToken
 
             Log.i(TAG, "Subscription offerToken selected for ${product.productId}: offerTokenPresent=${!offerToken.isNullOrBlank()}, suffix=${offerToken?.takeLast(4)}")
             if (offerToken.isNullOrBlank()) {
                 Log.e(TAG, "Subscription offerToken is null or blank for ${product.productId}!")
-                return BillingResult.Error("此方案目前無法購買")
-            }
-            productDetailsParamsBuilder.setOfferToken(offerToken)
-        } else {
-            // One-time products (Lifetime)
-            // In Google Play Billing Library 8 & 9, one-time products use Purchase Options and require an offerToken
-            val oneTimeOffers = productDetails.oneTimePurchaseOfferDetailsList.orEmpty()
-            val selectedOffer = oneTimeOffers.firstOrNull { it.purchaseOptionId == "lifetime" }
-                ?: oneTimeOffers.firstOrNull()
-                ?: productDetails.oneTimePurchaseOfferDetails
-
-            val offerToken = selectedOffer?.offerToken
-            Log.i(TAG, "One-time offer selected for ${product.productId}: purchaseOptionId=${selectedOffer?.purchaseOptionId}, offerTokenPresent=${!offerToken.isNullOrBlank()}, suffix=${offerToken?.takeLast(4)}")
-
-            if (offerToken.isNullOrBlank()) {
-                Log.e(TAG, "One-time offerToken is null or blank for ${product.productId}!")
                 return BillingResult.Error("此方案目前無法購買")
             }
             productDetailsParamsBuilder.setOfferToken(offerToken)
@@ -595,7 +545,7 @@ class GooglePlayBillingRepository(
         return if (currentCatalog is BillingProductCatalog.Available && currentCatalog.products.isNotEmpty()) {
             currentCatalog.products
         } else {
-            PremiumProduct.entries.map { it.productInfo }
+            PremiumProduct.purchasableProducts.map { it.productInfo }
         }
     }
 

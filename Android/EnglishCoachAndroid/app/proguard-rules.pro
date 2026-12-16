@@ -35,3 +35,16 @@
 -keepclassmembers class com.andy.englishcoach.util.TtsManager {
     public void onInit(int);
 }
+
+# 5. Google ML Kit & Firebase ComponentRegistrar (R8 Full Mode)
+# firebase-components 16.1.0 consumer rules only keep class names; R8 full mode can strip
+# no-arg constructors (<init>) and rename getComponents(), breaking ComponentDiscovery reflection.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+    java.util.List getComponents();
+}
+-keep interface com.google.firebase.components.ComponentRegistrar {
+    java.util.List getComponents();
+}
+-keep class com.google.mlkit.common.internal.MlKitComponentDiscoveryService { *; }
+-keep class com.google.mlkit.common.internal.MlKitInitProvider { *; }

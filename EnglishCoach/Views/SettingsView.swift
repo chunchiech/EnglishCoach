@@ -1,19 +1,30 @@
 import SwiftUI
 import UserNotifications
-import StoreKit
 import UIKit
 
 @MainActor
 public struct SettingsView: View {
+    public static let appStoreWriteReviewURLString: String = "https://apps.apple.com/app/id6800965329?action=write-review"
+    public static let appStoreWriteReviewURL: URL = URL(string: "https://apps.apple.com/app/id6800965329?action=write-review")!
+    public static let storeReviewButtonTitle: String = "留下商店評價"
+    
+    @Environment(\.openURL) private var openURL
     @StateObject private var notificationManager = NotificationManager.shared
     @StateObject private var premiumManager = PremiumManager.shared
     @StateObject private var practiceManager = DailyPracticeManager.shared
     @ObservedObject private var onboardingPrefs = PersonalizedOnboardingPreferences.shared
+    @ObservedObject private var privacyManager = TranslationPrivacyManager.shared
+    @ObservedObject private var christmasTheme = ChristmasThemeManager.shared
+    @ObservedObject private var readingUsage = TOEICReadingUsageManager.shared
+    @ObservedObject private var readingRecord = TOEICReadingRecordManager.shared
     
     @State private var showPaywall = false
     @State private var showingAlert = false
     @State private var alertMessage = ""
     @State private var showingEditProfileSheet = false
+    @State private var showPrivacyConsentSheet = false
+    @State private var showRevokeConsentAlert = false
+    @State private var showFeedbackSheet = false
     
     @AppStorage("user_display_name") private var userDisplayName: String = "英語學習者"
     @AppStorage("user_avatar_emoji") private var userAvatarEmoji: String = "🐶"
@@ -39,8 +50,15 @@ public struct SettingsView: View {
                 // Section 5: 五、社群
                 socialSection
                 
-                // Section 6: 六、關於
+                // Section 6: 六、隱私與資料管理
+                privacySection
+                
+                // Section 7: 七、關於
                 aboutSection
+                
+                #if DEBUG
+                debugChristmasSection
+                #endif
             }
             .navigationTitle("設定")
             .sheet(isPresented: $showPaywall) {
@@ -49,12 +67,26 @@ public struct SettingsView: View {
             .sheet(isPresented: $showingEditProfileSheet) {
                 ProfileEditSheet(displayName: $userDisplayName, avatarEmoji: $userAvatarEmoji)
             }
+            .sheet(isPresented: $showPrivacyConsentSheet) {
+                TranslationPrivacyConsentSheet()
+            }
+            .sheet(isPresented: $showFeedbackSheet) {
+                InAppFeedbackSheet()
+            }
             .alert("提示", isPresented: $showingAlert) {
                 Button("確定", role: .cancel) {
                     premiumManager.clearMessages()
                 }
             } message: {
                 Text(alertMessage)
+            }
+            .alert("撤回語音與翻譯隱私同意？", isPresented: $showRevokeConsentAlert) {
+                Button("取消", role: .cancel) {}
+                Button("確定撤回", role: .destructive) {
+                    privacyManager.revokeConsent()
+                }
+            } message: {
+                Text("撤回同意後，即時口語翻譯功能將暫停使用，下次使用時需重新授權。此操作完全不影響您的多益單字學習、SM-2 複習排程與測驗功能。")
             }
             .onChange(of: premiumManager.errorMessage) { msg in
                 if let msg = msg, !msg.isEmpty {
@@ -97,7 +129,7 @@ public struct SettingsView: View {
                     Text(premiumManager.isPremium ? "Premium 尊榮會員" : "免費方案")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
                         .foregroundColor(.primary)
-                    Text(premiumManager.isPremium ? "自訂每日學習量・解鎖完整 3,070 單字庫" : "每日最多完成 10 題練習")
+                    Text(premiumManager.isPremium ? "自訂每日學習量・解鎖完整 3,600 單字庫與即時翻譯" : "每日最多學習 5 個單字・完成 10 題測驗")
                         .font(.system(size: 13))
                         .foregroundColor(.secondary)
                 }
@@ -246,17 +278,11 @@ public struct SettingsView: View {
                 }
                 Spacer()
                 if premiumManager.isPremium {
-                    if practiceManager.premiumDailyTarget == -1 {
-                        Text("Unlimited (不限)")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(.purple)
-                    } else {
-                        Text("\(practiceManager.premiumDailyTarget) 題")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(.purple)
-                    }
+                    Text("\(practiceManager.premiumDailyTarget) 題")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.purple)
                 } else {
-                    Text("固定 10 題")
+                    Text("5 單字 / 10 題測驗")
                         .font(.system(size: 15))
                         .foregroundColor(.secondary)
                 }
@@ -266,15 +292,9 @@ public struct SettingsView: View {
                 Text("今日完成進度")
                 Spacer()
                 if premiumManager.isPremium {
-                    if practiceManager.premiumDailyTarget == -1 {
-                        Text("\(practiceManager.todayCompletedCount) 題（不限）")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(.purple)
-                    } else {
-                        Text("\(practiceManager.displayedCompletedCount) / \(practiceManager.premiumDailyTarget) 題")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(practiceManager.isDailyLimitReached ? .orange : .purple)
-                    }
+                    Text("\(practiceManager.displayedCompletedCount) / \(practiceManager.premiumDailyTarget) 題")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(practiceManager.isDailyLimitReached ? .orange : .purple)
                 } else {
                     Text("\(practiceManager.displayedCompletedCount) / \(DailyPracticeManager.maxFreeDailyQuestions) 題")
                         .font(.system(size: 15, weight: .bold))
@@ -290,16 +310,12 @@ public struct SettingsView: View {
                     }
                 )) {
                     ForEach(DailyPracticeManager.premiumTargetOptions, id: \.self) { option in
-                        if option == -1 {
-                            Text("Unlimited (不限)").tag(option)
-                        } else {
-                            Text("\(option) 題").tag(option)
-                        }
+                        Text("\(option) 題").tag(option)
                     }
                 }
             } else {
                 HStack {
-                    Text("剩餘免費額度")
+                    Text("剩餘免費測驗額度")
                     Spacer()
                     Text("\(practiceManager.remainingFreeQuestions) 題")
                         .foregroundColor(.secondary)
@@ -311,11 +327,11 @@ public struct SettingsView: View {
     @ViewBuilder
     private var learningFooter: some View {
         if premiumManager.isPremium {
-            Text("自訂學習情境將於下一次新單字選題時生效。Premium 尊榮會員可自由調整每日目標題數（5 / 10 / 20 / 30 / 50 / 100 / Unlimited），修改後立即生效。")
+            Text("自訂學習情境將於下一次新單字選題時生效。Premium 尊榮會員可自由調整每日目標題數（5 / 10 / 20 / 30 / 50 / 100 題），修改後立即生效。")
                 .font(.caption)
                 .foregroundColor(.secondary)
         } else {
-            Text("自訂學習情境將於下一次新單字選題時生效。免費版每日固定享有 10 題練習。升級 Premium 可自訂每日學習量，或設定為不限題數。")
+            Text("自訂學習情境將於下一次新單字選題時生效。免費版每日最多學習 5 個單字並享有 10 題測驗。升級 Premium 可自訂每日學習量（預設 10 題，最高 100 題）。")
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
@@ -384,6 +400,26 @@ public struct SettingsView: View {
                     impact.impactOccurred()
                 }
             }
+            
+            #if DEBUG
+            Toggle(isOn: Binding<Bool>(
+                get: { christmasTheme.isChristmasThemeActive },
+                set: { christmasTheme.setChristmasThemeEnabled($0) }
+            )) {
+                HStack(spacing: 12) {
+                    Text("🎄")
+                        .font(.system(size: 18))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("聖誕節限定視覺")
+                            .foregroundColor(.primary)
+                            .font(.system(size: 16))
+                        Text("享有聖誕免費閱讀通行證、波波鸚鵡節慶裝扮與限定視覺")
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+            #endif
         }
     }
     
@@ -391,13 +427,30 @@ public struct SettingsView: View {
     private var interactionSection: some View {
         Section(header: Text("互動與支持")) {
             Button(action: {
-                requestAppReview()
+                openURL(Self.appStoreWriteReviewURL)
             }) {
                 HStack(spacing: 12) {
-                    Image(systemName: "star.fill")
+                    Image(systemName: "star.bubble.fill")
                         .foregroundColor(.orange)
                         .font(.system(size: 18))
-                    Text("幫我們評分")
+                    Text(Self.storeReviewButtonTitle)
+                        .foregroundColor(.primary)
+                        .font(.system(size: 16))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            Button(action: {
+                showFeedbackSheet = true
+            }) {
+                HStack(spacing: 12) {
+                    Image(systemName: "square.and.pencil")
+                        .foregroundColor(.purple)
+                        .font(.system(size: 18))
+                    Text("意見回饋與建議")
                         .foregroundColor(.primary)
                         .font(.system(size: 16))
                     Spacer()
@@ -428,21 +481,21 @@ public struct SettingsView: View {
         }
     }
     
-    // MARK: - Section 5: 五、社群
+    // MARK: - Section 5: 五、社群回饋
     private var socialSection: some View {
-        Section(header: Text("社群")) {
+        Section(header: Text("社群回饋"), footer: Text("問題回報／功能許願")) {
             Button(action: {
-                openInstagram()
+                SocialLinks.openThreads()
             }) {
                 HStack(spacing: 12) {
-                    Image(systemName: "camera.circle.fill")
-                        .foregroundColor(.pink)
+                    Image(systemName: "at.circle.fill")
+                        .foregroundColor(.primary)
                         .font(.system(size: 20))
-                    Text("追蹤 EnglishCoach IG")
+                    Text("Threads")
                         .foregroundColor(.primary)
                         .font(.system(size: 16))
                     Spacer()
-                    Text("@englishcoach_toeic_tw")
+                    Text("@\(SocialLinks.threadsHandle)")
                         .font(.system(size: 13))
                         .foregroundColor(.secondary)
                     Image(systemName: "arrow.up.right")
@@ -452,17 +505,17 @@ public struct SettingsView: View {
             }
             
             Button(action: {
-                openThreads()
+                SocialLinks.openInstagram()
             }) {
                 HStack(spacing: 12) {
-                    Image(systemName: "at.circle.fill")
-                        .foregroundColor(.primary)
+                    Image(systemName: "camera.circle.fill")
+                        .foregroundColor(.pink)
                         .font(.system(size: 20))
-                    Text("追蹤 EnglishCoach Threads")
+                    Text("Instagram")
                         .foregroundColor(.primary)
                         .font(.system(size: 16))
                     Spacer()
-                    Text("@englishcoach_toeic_tw")
+                    Text("@\(SocialLinks.instagramHandle)")
                         .font(.system(size: 13))
                         .foregroundColor(.secondary)
                     Image(systemName: "arrow.up.right")
@@ -473,7 +526,107 @@ public struct SettingsView: View {
         }
     }
     
-    // MARK: - Section 6: 六、關於
+    // MARK: - Section 6: 六、隱私與資料管理
+    private var privacySection: some View {
+        Section(header: Text("隱私與資料管理")) {
+            // 語音與即時翻譯隱私
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Label("語音辨識與即時翻譯", systemImage: "lock.shield.fill")
+                        .foregroundColor(.primary)
+                    Spacer()
+                    if privacyManager.isConsentGranted {
+                        Text("已同意授權")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.green)
+                    } else {
+                        Text("未同意 / 已撤回")
+                            .font(.system(size: 13))
+                            .foregroundColor(.secondary)
+                    }
+                }
+                
+                if privacyManager.isConsentGranted {
+                    Text("同意時間：\(privacyManager.formattedConsentDateString)")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
+            }
+            .padding(.vertical, 2)
+            
+            Button(action: {
+                showPrivacyConsentSheet = true
+            }) {
+                HStack {
+                    Text("查看語音與即時翻譯資料說明")
+                        .foregroundColor(.purple)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            if privacyManager.isConsentGranted {
+                Button(role: .destructive, action: {
+                    showRevokeConsentAlert = true
+                }) {
+                    Text("撤回語音與即時翻譯同意")
+                        .foregroundColor(.red)
+                }
+            }
+            
+            // Google AdMob 廣告隱私管理 (UMP)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Label("廣告隱私偏好 (Google UMP)", systemImage: "megaphone.fill")
+                        .foregroundColor(.primary)
+                    Spacer()
+                }
+                Text("EnglishCoach 僅提供激勵型廣告以解鎖額外單字與翻譯額度。本 App 未取得 ATT 跨 App 追蹤權限，以保護您的個人隱私。")
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+                    .lineSpacing(2)
+            }
+            .padding(.vertical, 2)
+            
+            Button(action: {
+                AdManager.shared.presentPrivacyOptions { error in
+                    if let error = error {
+                        alertMessage = "廣告隱私設定：\(error.localizedDescription)"
+                        showingAlert = true
+                    }
+                }
+            }) {
+                HStack {
+                    Text("管理廣告同意設定")
+                        .foregroundColor(.purple)
+                    Spacer()
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                }
+            }
+            
+            // 本機儲存保護說明
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Label("本機沙盒儲存 (SQLite)", systemImage: "internaldrive.fill")
+                        .foregroundColor(.primary)
+                    Spacer()
+                    Text("100% 離線安全")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.purple)
+                }
+                Text("所有 TOEIC 3,600 單字庫、測驗記錄與 SM-2 排程均儲存於本機裝置沙盒中，無自建伺服器，絕無雲端外流。")
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+            }
+            .padding(.vertical, 2)
+        }
+    }
+    
+    // MARK: - Section 7: 七、關於
     private var aboutSection: some View {
         Section(header: Text("關於")) {
             HStack {
@@ -493,7 +646,7 @@ public struct SettingsView: View {
             HStack {
                 Text("版本資訊")
                 Spacer()
-                Text("\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"))")
+                Text("\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "9"))")
                     .foregroundColor(.secondary)
             }
             
@@ -521,60 +674,103 @@ public struct SettingsView: View {
         }
     }
     
-    private func requestAppReview() {
-        // Direct link to App Store write-review page.
-        // Apple HIG recommended mechanism for user-initiated rating in Settings.
-        // Avoids in-app review modal freeze/hang on submission in TestFlight and sandbox environments.
-        let appStoreSchemeURL = URL(string: "itms-apps://itunes.apple.com/app/id6800965329?action=write-review")!
-        let webFallbackURL = URL(string: "https://apps.apple.com/tw/app/id6800965329?action=write-review")!
-        
-        if UIApplication.shared.canOpenURL(appStoreSchemeURL) {
-            UIApplication.shared.open(appStoreSchemeURL, options: [:]) { success in
-                if !success {
-                    UIApplication.shared.open(webFallbackURL, options: [:], completionHandler: nil)
-                }
-            }
-        } else {
-            UIApplication.shared.open(webFallbackURL, options: [:], completionHandler: nil)
-        }
-    }
-    
     private func openInstagram() {
-        let appURL = URL(string: "instagram://user?username=englishcoach_toeic_tw")!
-        let webURL = URL(string: "https://www.instagram.com/englishcoach_toeic_tw/")!
-        
-        if UIApplication.shared.canOpenURL(appURL) {
-            UIApplication.shared.open(appURL, options: [:]) { success in
-                if !success {
-                    UIApplication.shared.open(webURL, options: [:], completionHandler: nil)
-                }
-            }
-        } else {
-            UIApplication.shared.open(webURL, options: [:], completionHandler: nil)
-        }
+        SocialLinks.openInstagram()
     }
     
     private func openThreads() {
-        let barcelonaURL = URL(string: "barcelona://user?username=englishcoach_toeic_tw")!
-        let threadsURL = URL(string: "threads://user?username=englishcoach_toeic_tw")!
-        let webURL = URL(string: "https://www.threads.net/@englishcoach_toeic_tw")!
-        
-        if UIApplication.shared.canOpenURL(barcelonaURL) {
-            UIApplication.shared.open(barcelonaURL, options: [:]) { success in
-                if !success {
-                    UIApplication.shared.open(webURL, options: [:], completionHandler: nil)
+        SocialLinks.openThreads()
+    }
+    
+    #if DEBUG
+    private var debugChristmasSection: some View {
+        Section(header: Text("🎄 聖誕主題與閱讀彈窗測試 (DEBUG 專用)")) {
+            Picker("聖誕主題模式", selection: Binding(
+                get: { christmasTheme.debugOverrideMode },
+                set: { christmasTheme.debugOverrideMode = $0 }
+            )) {
+                ForEach(ChristmasThemeManager.DebugOverrideMode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
                 }
             }
-        } else if UIApplication.shared.canOpenURL(threadsURL) {
-            UIApplication.shared.open(threadsURL, options: [:]) { success in
-                if !success {
-                    UIApplication.shared.open(webURL, options: [:], completionHandler: nil)
+            
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("當前聖誕狀態")
+                    Spacer()
+                    Text(christmasTheme.isChristmasThemeActive ? "🎄 啟用中" : "⚪️ 一般主題 (未啟用)")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(christmasTheme.isChristmasThemeActive ? .red : .secondary)
+                }
+                
+                HStack {
+                    Text("台北時間 (Asia/Taipei)")
+                    Spacer()
+                    Text(christmasTheme.formattedCurrentTaipeiDate())
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(.secondary)
+                }
+                
+                HStack {
+                    Text("PRO 會員資格")
+                    Spacer()
+                    Text(premiumManager.isPremium ? "👑 PRO 會員" : "免費會員")
+                        .font(.system(size: 12))
+                        .foregroundColor(premiumManager.isPremium ? .purple : .secondary)
+                }
+                
+                HStack {
+                    Text("閱讀題庫永久解鎖")
+                    Spacer()
+                    Text(readingUsage.isReadingUnlockedPermanently ? "🔓 已解鎖" : "🔒 未解鎖 (需分享)")
+                        .font(.system(size: 12))
+                        .foregroundColor(readingUsage.isReadingUnlockedPermanently ? .green : .orange)
+                }
+                
+                HStack {
+                    Text("首題彈窗已顯示旗標")
+                    Spacer()
+                    Text(readingUsage.hasSeenFirstQuestionSharePrompt ? "已標記 (不再彈窗)" : "未標記 (允許彈窗)")
+                        .font(.system(size: 12))
+                        .foregroundColor(readingUsage.hasSeenFirstQuestionSharePrompt ? .secondary : .blue)
+                }
+                
+                HStack {
+                    Text("Part 5 已完成題數")
+                    Spacer()
+                    Text("\(readingRecord.completedCount(for: .part5)) 題")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
                 }
             }
-        } else {
-            UIApplication.shared.open(webURL, options: [:], completionHandler: nil)
+            .padding(.vertical, 4)
+            
+            if let diag = readingUsage.lastDiagnostic {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("最近一次作答診斷：")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.primary)
+                    Text(diag.statusSummary)
+                        .font(.system(size: 11))
+                        .foregroundColor(diag.shouldTrigger ? .green : .red)
+                }
+                .padding(.vertical, 2)
+            }
+            
+            Button("重設首題彈窗旗標 (允許再次彈窗)") {
+                readingUsage.resetFirstQuestionSharePromptForTesting()
+            }
+            .foregroundColor(.blue)
+            
+            Button("重設為全新免費用戶 (未解鎖且未看過)") {
+                readingUsage.resetFirstQuestionSharePromptForTesting()
+                readingUsage.resetForTesting(isUnlockedViaShare: false)
+                readingRecord.resetRecord(for: .part5)
+            }
+            .foregroundColor(.orange)
         }
     }
+    #endif
 }
 
 // MARK: - Profile Edit Sheet

@@ -1,13 +1,22 @@
 package com.andy.englishcoach.ui.settings
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.andy.englishcoach.notification.DailyReminderScheduler
 import com.andy.englishcoach.onboarding.model.LearningScenario
 import com.andy.englishcoach.onboarding.model.ReminderTimeOption
 import com.andy.englishcoach.ui.components.DailyTargetBottomSheet
+import com.andy.englishcoach.util.FeedbackAndShareHelper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,11 +89,29 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onNavigateBack: () -> Unit,
     onOpenPaywall: () -> Unit = {},
+    onRestorePurchases: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var showEditProfileSheet by remember { mutableStateOf(false) }
+    var showFeedbackSheet by remember { mutableStateOf(false) }
+    var isNotificationPermissionDenied by remember {
+        mutableStateOf(!NotificationManagerCompat.from(context).areNotificationsEnabled())
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        isNotificationPermissionDenied = !granted
+        if (granted) {
+            viewModel.toggleReminder(
+                enabled = true,
+                onScheduleAlarm = { h, m -> DailyReminderScheduler.scheduleDailyReminder(context, h, m) },
+                onCancelAlarm = { DailyReminderScheduler.cancelDailyReminder(context) }
+            )
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -202,6 +229,15 @@ fun SettingsScreen(
                         onClick = onOpenPaywall
                     )
                 }
+                if (onRestorePurchases != null) {
+                    HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                    SettingsActionRow(
+                        icon = EnglishCoachIcons.Refresh,
+                        iconTint = EnglishCoachColors.Purple,
+                        title = "恢復購買",
+                        onClick = onRestorePurchases
+                    )
+                }
             }
 
             // Section 2: 學習 (Learning)
@@ -234,6 +270,17 @@ fun SettingsScreen(
                         subtitle = if (state.isReminderEnabled) "每天 ${state.reminderTimeText} 提醒背單字" else "定時提醒你回來學習",
                         checked = state.isReminderEnabled,
                         onCheckedChange = { enabled ->
+                            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val hasPerm = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (!hasPerm) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    return@SettingsSwitchRow
+                                }
+                            }
+                            isNotificationPermissionDenied = enabled && !NotificationManagerCompat.from(context).areNotificationsEnabled()
                             viewModel.toggleReminder(
                                 enabled = enabled,
                                 onScheduleAlarm = { h, m ->
@@ -245,6 +292,20 @@ fun SettingsScreen(
                             )
                         }
                     )
+                    if (state.isReminderEnabled && isNotificationPermissionDenied) {
+                        HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                        SettingsActionRow(
+                            icon = EnglishCoachIcons.WarningAmber,
+                            iconTint = EnglishCoachColors.Orange,
+                            title = "通知權限已被關閉・前往系統設定開啟",
+                            onClick = {
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                                runCatching { context.startActivity(intent) }
+                            }
+                        )
+                    }
                     if (state.isReminderEnabled) {
                         HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
                         SettingsInfoRow(
@@ -253,6 +314,24 @@ fun SettingsScreen(
                             onClick = { viewModel.setReminderTimeDialogVisible(true) }
                         )
                     }
+                    HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                    SettingsSwitchRow(
+                        icon = EnglishCoachIcons.Volume,
+                        iconTint = EnglishCoachColors.Purple,
+                        title = "單字與例句自動朗讀",
+                        subtitle = "切換單字卡與翻面時自動播放美式發音",
+                        checked = state.autoSpeakEnabled,
+                        onCheckedChange = { viewModel.toggleAutoSpeak(it) }
+                    )
+                    HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                    SettingsSwitchRow(
+                        icon = EnglishCoachIcons.Vibration,
+                        iconTint = EnglishCoachColors.Purple,
+                        title = "手機震動回饋",
+                        subtitle = "作答與互動時提供輕微觸覺回饋",
+                        checked = state.hapticFeedbackEnabled,
+                        onCheckedChange = { viewModel.setHapticFeedbackEnabled(it) }
+                    )
                     HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
                     SettingsInfoRow(
                         icon = EnglishCoachIcons.Quiz,
@@ -298,8 +377,15 @@ fun SettingsScreen(
                     SettingsActionRow(
                         icon = EnglishCoachIcons.Star,
                         iconTint = EnglishCoachColors.Orange,
-                        title = "幫我們評分",
+                        title = "留下商店評價",
                         onClick = { rateApp(context) }
+                    )
+                    HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                    SettingsActionRow(
+                        icon = EnglishCoachIcons.Edit,
+                        iconTint = EnglishCoachColors.Purple,
+                        title = "意見回饋與建議",
+                        onClick = { showFeedbackSheet = true }
                     )
                     HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
                     SettingsActionRow(
@@ -375,10 +461,79 @@ fun SettingsScreen(
                             openUrl(context, "https://chunchiech.github.io/EnglishCoach/terms-of-service.html")
                         }
                     )
+                    HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                    SettingsActionRow(
+                        icon = EnglishCoachIcons.Settings,
+                        iconTint = EnglishCoachColors.TextSecondary,
+                        title = "系統設定（權限與通知）",
+                        onClick = {
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null)
+                            )
+                            runCatching { context.startActivity(intent) }
+                        }
+                    )
+                    HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                    val themePrefs = remember(context) {
+                        com.andy.englishcoach.data.preference.SharedPreferencesSettingsPreferences.create(context)
+                    }
+                    var themeMode by remember { mutableStateOf(themePrefs.getThemeMode()) }
+                    SettingsInfoRow(
+                        icon = EnglishCoachIcons.Settings,
+                        iconTint = EnglishCoachColors.Purple,
+                        title = "外觀主題",
+                        value = when (themeMode) {
+                            "dark" -> "深色模式（點擊切換）"
+                            "light" -> "淺色模式（點擊切換）"
+                            else -> "跟隨系統（點擊切換）"
+                        },
+                        onClick = {
+                            val next = when (themeMode) {
+                                "system" -> "dark"
+                                "dark" -> "light"
+                                else -> "system"
+                            }
+                            themePrefs.setThemeMode(next)
+                            themeMode = next
+                        }
+                    )
+                    HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                    SettingsInfoRow(
+                        icon = EnglishCoachIcons.Policy,
+                        iconTint = EnglishCoachColors.Green,
+                        title = "本機隱私保護",
+                        value = "學習進度 100% 離線本機儲存"
+                    )
+                    HorizontalDivider(color = EnglishCoachColors.CardBorder.copy(alpha = 0.5f))
+                    val privacyManager = remember(context) {
+                        com.andy.englishcoach.translation.usage.TranslationPrivacyManager.create(context)
+                    }
+                    var isConsentGranted by remember { mutableStateOf(privacyManager.isConsentGranted) }
+                    SettingsInfoRow(
+                        icon = EnglishCoachIcons.Policy,
+                        iconTint = if (isConsentGranted) EnglishCoachColors.Green else EnglishCoachColors.Orange,
+                        title = "語音／拍照翻譯隱私授權",
+                        value = if (isConsentGranted) "已同意（點擊可撤銷）" else "尚未授權（點擊可同意）",
+                        onClick = {
+                            if (isConsentGranted) {
+                                privacyManager.revokeConsent()
+                            } else {
+                                privacyManager.grantConsent()
+                            }
+                            isConsentGranted = privacyManager.isConsentGranted
+                        }
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(EnglishCoachSpacing.xxl))
+        }
+
+        if (showFeedbackSheet) {
+            SettingsFeedbackBottomSheet(
+                onDismiss = { showFeedbackSheet = false }
+            )
         }
 
         if (showEditProfileSheet) {
@@ -891,50 +1046,18 @@ private fun ProfileEditBottomSheet(
 // MARK: - External Intent Utilities
 
 private fun openUrl(context: Context, urlString: String) {
-    try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(urlString))
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
-    } catch (_: Exception) {
-        // Safe fallback in environments without browser
-    }
+    FeedbackAndShareHelper.launchIntentSafely(
+        context,
+        Intent(Intent.ACTION_VIEW, Uri.parse(urlString))
+    )
 }
 
 private fun shareApp(context: Context) {
-    try {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(
-                Intent.EXTRA_SUBJECT,
-                "推薦好用的英文學習 App：EnglishCoach"
-            )
-            putExtra(
-                Intent.EXTRA_TEXT,
-                "推薦你這款「EnglishCoach - 多益單字與口說教練」，每天練習高效累積多益核心單字！\nhttps://chunchiech.github.io/EnglishCoach/"
-            )
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val chooser = Intent.createChooser(shareIntent, "分享 EnglishCoach").apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(chooser)
-    } catch (_: Exception) {
-        // Safe fallback
-    }
+    FeedbackAndShareHelper.launchShareChooser(context)
 }
 
 private fun rateApp(context: Context) {
-    val packageName = context.packageName
-    try {
-        val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(marketIntent)
-    } catch (_: ActivityNotFoundException) {
-        openUrl(context, "https://play.google.com/store/apps/details?id=$packageName")
-    } catch (_: Exception) {
-        // Safe fallback
-    }
+    FeedbackAndShareHelper.openPlayStoreListing(context)
 }
 
 private fun openInstagram(context: Context) {

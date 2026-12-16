@@ -30,6 +30,20 @@ interface DailyLearningPreferences {
     fun getDailyQuizCount(): Int
     fun setDailyQuizCount(count: Int)
     fun recordQuizQuestions(date: String, count: Int)
+    fun getDailyRewardedWordGrants(date: String): Int
+    fun recordRewardedWordGrant(date: String)
+    fun getDailyRewardedQuizGrants(date: String): Int
+    fun recordRewardedQuizGrant(date: String)
+    fun getDailyRewardedComboGrants(date: String): Int
+    fun recordRewardedComboGrant(date: String)
+    fun isExtraWordsCompleted(date: String): Boolean
+    fun setExtraWordsCompleted(date: String, completed: Boolean)
+    fun isExtraQuizCompleted(date: String): Boolean
+    fun setExtraQuizCompleted(date: String, completed: Boolean)
+    fun isDailySessionFinished(date: String): Boolean
+    fun setDailySessionFinished(date: String, finished: Boolean)
+    fun getDailyCompletedWordsCount(date: String): Int = 0
+    fun recordCompletedWordCard(date: String, completedCount: Int) {}
 }
 
 /**
@@ -49,6 +63,17 @@ class SharedPreferencesDailyLearningPreferences(
         const val KEY_DAILY_PRACTICE_COUNT = "daily_practice_completed_count"
         const val KEY_DAILY_QUIZ_DATE = "daily_quiz_date"
         const val KEY_DAILY_QUIZ_COUNT = "daily_quiz_completed_count"
+        const val KEY_REWARDED_WORDS_DATE = "daily_rewarded_word_grants_date"
+        const val KEY_REWARDED_WORDS_COUNT = "daily_rewarded_word_grants_count"
+        const val KEY_REWARDED_QUIZ_DATE = "daily_rewarded_quiz_grants_date"
+        const val KEY_REWARDED_QUIZ_COUNT = "daily_rewarded_quiz_grants_count"
+        const val KEY_REWARDED_COMBO_DATE = "daily_rewarded_combo_grants_date"
+        const val KEY_REWARDED_COMBO_COUNT = "daily_rewarded_combo_grants_count"
+        const val KEY_EXTRA_WORDS_COMPLETED_DATE = "extra_words_completed_date"
+        const val KEY_EXTRA_QUIZ_COMPLETED_DATE = "extra_quiz_completed_date"
+        const val KEY_DAILY_SESSION_FINISHED_DATE = "daily_session_finished_date"
+        const val KEY_DAILY_WORDS_COMPLETED_DATE = "daily_words_completed_date"
+        const val KEY_DAILY_WORDS_COMPLETED_COUNT = "daily_words_completed_count"
         const val KEY_USER_LEVEL = "user_level"
         const val DEFAULT_USER_LEVEL = "toeic_basic"
         const val DEFAULT_MAX_FREE_DAILY_QUESTIONS = 10
@@ -162,6 +187,109 @@ class SharedPreferencesDailyLearningPreferences(
             .apply()
     }
 
+    override fun getDailyRewardedWordGrants(date: String): Int {
+        val savedDate = prefs.getString(KEY_REWARDED_WORDS_DATE, null)
+        if (savedDate != date) return 0
+        return prefs.getInt(KEY_REWARDED_WORDS_COUNT, 0)
+    }
+
+    override fun recordRewardedWordGrant(date: String) {
+        val current = getDailyRewardedWordGrants(date)
+        prefs.edit()
+            .putString(KEY_REWARDED_WORDS_DATE, date)
+            .putInt(KEY_REWARDED_WORDS_COUNT, current + 1)
+            .apply()
+    }
+
+    override fun getDailyRewardedQuizGrants(date: String): Int {
+        val savedDate = prefs.getString(KEY_REWARDED_QUIZ_DATE, null)
+        if (savedDate != date) return 0
+        return prefs.getInt(KEY_REWARDED_QUIZ_COUNT, 0)
+    }
+
+    override fun recordRewardedQuizGrant(date: String) {
+        val current = getDailyRewardedQuizGrants(date)
+        prefs.edit()
+            .putString(KEY_REWARDED_QUIZ_DATE, date)
+            .putInt(KEY_REWARDED_QUIZ_COUNT, current + 1)
+            .apply()
+    }
+
+    override fun getDailyRewardedComboGrants(date: String): Int {
+        val savedDate = prefs.getString(KEY_REWARDED_COMBO_DATE, null)
+        if (savedDate == date) {
+            return prefs.getInt(KEY_REWARDED_COMBO_COUNT, 0)
+        }
+        val wordGrants = getDailyRewardedWordGrants(date)
+        val quizGrants = getDailyRewardedQuizGrants(date)
+        return maxOf(wordGrants, quizGrants)
+    }
+
+    override fun recordRewardedComboGrant(date: String) {
+        val current = getDailyRewardedComboGrants(date)
+        prefs.edit()
+            .putString(KEY_REWARDED_COMBO_DATE, date)
+            .putInt(KEY_REWARDED_COMBO_COUNT, current + 1)
+            .putString(KEY_REWARDED_WORDS_DATE, date)
+            .putInt(KEY_REWARDED_WORDS_COUNT, current + 1)
+            .putString(KEY_REWARDED_QUIZ_DATE, date)
+            .putInt(KEY_REWARDED_QUIZ_COUNT, current + 1)
+            .remove(KEY_EXTRA_WORDS_COMPLETED_DATE)
+            .remove(KEY_EXTRA_QUIZ_COMPLETED_DATE)
+            .apply()
+    }
+
+    override fun isExtraWordsCompleted(date: String): Boolean {
+        return prefs.getString(KEY_EXTRA_WORDS_COMPLETED_DATE, null) == date
+    }
+
+    override fun setExtraWordsCompleted(date: String, completed: Boolean) {
+        if (completed) {
+            prefs.edit().putString(KEY_EXTRA_WORDS_COMPLETED_DATE, date).apply()
+        } else {
+            prefs.edit().remove(KEY_EXTRA_WORDS_COMPLETED_DATE).apply()
+        }
+    }
+
+    override fun isExtraQuizCompleted(date: String): Boolean {
+        return prefs.getString(KEY_EXTRA_QUIZ_COMPLETED_DATE, null) == date
+    }
+
+    override fun setExtraQuizCompleted(date: String, completed: Boolean) {
+        if (completed) {
+            prefs.edit().putString(KEY_EXTRA_QUIZ_COMPLETED_DATE, date).apply()
+        } else {
+            prefs.edit().remove(KEY_EXTRA_QUIZ_COMPLETED_DATE).apply()
+        }
+    }
+
+    override fun isDailySessionFinished(date: String): Boolean {
+        return prefs.getString(KEY_DAILY_SESSION_FINISHED_DATE, null) == date
+    }
+
+    override fun setDailySessionFinished(date: String, finished: Boolean) {
+        if (finished) {
+            prefs.edit().putString(KEY_DAILY_SESSION_FINISHED_DATE, date).apply()
+        } else {
+            prefs.edit().remove(KEY_DAILY_SESSION_FINISHED_DATE).apply()
+        }
+    }
+
+    override fun getDailyCompletedWordsCount(date: String): Int {
+        val savedDate = prefs.getString(KEY_DAILY_WORDS_COMPLETED_DATE, null)
+        if (savedDate != date) return 0
+        return prefs.getInt(KEY_DAILY_WORDS_COMPLETED_COUNT, 0)
+    }
+
+    override fun recordCompletedWordCard(date: String, completedCount: Int) {
+        val current = getDailyCompletedWordsCount(date)
+        val next = maxOf(current, completedCount)
+        prefs.edit()
+            .putString(KEY_DAILY_WORDS_COMPLETED_DATE, date)
+            .putInt(KEY_DAILY_WORDS_COMPLETED_COUNT, next)
+            .apply()
+    }
+
     override fun clearDailyCache(level: String?) {
         val editor = prefs.edit()
         if (level != null) {
@@ -174,6 +302,17 @@ class SharedPreferencesDailyLearningPreferences(
             editor.remove(KEY_DAILY_PRACTICE_COUNT)
             editor.remove(KEY_DAILY_QUIZ_DATE)
             editor.remove(KEY_DAILY_QUIZ_COUNT)
+            editor.remove(KEY_REWARDED_WORDS_DATE)
+            editor.remove(KEY_REWARDED_WORDS_COUNT)
+            editor.remove(KEY_REWARDED_QUIZ_DATE)
+            editor.remove(KEY_REWARDED_QUIZ_COUNT)
+            editor.remove(KEY_REWARDED_COMBO_DATE)
+            editor.remove(KEY_REWARDED_COMBO_COUNT)
+            editor.remove(KEY_EXTRA_WORDS_COMPLETED_DATE)
+            editor.remove(KEY_EXTRA_QUIZ_COMPLETED_DATE)
+            editor.remove(KEY_DAILY_SESSION_FINISHED_DATE)
+            editor.remove(KEY_DAILY_WORDS_COMPLETED_DATE)
+            editor.remove(KEY_DAILY_WORDS_COMPLETED_COUNT)
             val allKeys = prefs.all.keys
             for (key in allKeys) {
                 if (key.startsWith(KEY_DATE_PREFIX) || key.startsWith(KEY_IDS_PREFIX)) {
@@ -200,6 +339,17 @@ class InMemoryDailyLearningPreferences(
     private var dailyPracticeCount: Int = 0
     private var dailyQuizDate: String? = null
     private var dailyQuizCount: Int = 0
+    private var dailyWordsCompletedDate: String? = null
+    private var dailyWordsCompletedCount: Int = 0
+    private var rewardedWordsDate: String? = null
+    private var rewardedWordsCount: Int = 0
+    private var rewardedQuizDate: String? = null
+    private var rewardedQuizCount: Int = 0
+    private var rewardedComboDate: String? = null
+    private var rewardedComboCount: Int = 0
+    private var extraWordsCompletedDate: String? = null
+    private var extraQuizCompletedDate: String? = null
+    private var dailySessionFinishedDate: String? = null
 
     override fun getTodayWordsDate(level: String): String? = dates[level]
 
@@ -278,6 +428,79 @@ class InMemoryDailyLearningPreferences(
         }
     }
 
+    override fun getDailyRewardedWordGrants(date: String): Int {
+        if (rewardedWordsDate != date) return 0
+        return rewardedWordsCount
+    }
+
+    override fun recordRewardedWordGrant(date: String) {
+        if (rewardedWordsDate != date) {
+            rewardedWordsDate = date
+            rewardedWordsCount = 1
+        } else {
+            rewardedWordsCount += 1
+        }
+    }
+
+    override fun getDailyRewardedQuizGrants(date: String): Int {
+        if (rewardedQuizDate != date) return 0
+        return rewardedQuizCount
+    }
+
+    override fun recordRewardedQuizGrant(date: String) {
+        if (rewardedQuizDate != date) {
+            rewardedQuizDate = date
+            rewardedQuizCount = 1
+        } else {
+            rewardedQuizCount += 1
+        }
+    }
+
+    override fun getDailyRewardedComboGrants(date: String): Int {
+        if (rewardedComboDate == date) return rewardedComboCount
+        val wordGrants = getDailyRewardedWordGrants(date)
+        val quizGrants = getDailyRewardedQuizGrants(date)
+        return maxOf(wordGrants, quizGrants)
+    }
+
+    override fun recordRewardedComboGrant(date: String) {
+        val current = getDailyRewardedComboGrants(date)
+        rewardedComboDate = date
+        rewardedComboCount = current + 1
+        recordRewardedWordGrant(date)
+        recordRewardedQuizGrant(date)
+        extraWordsCompletedDate = null
+        extraQuizCompletedDate = null
+    }
+
+    override fun isExtraWordsCompleted(date: String): Boolean = extraWordsCompletedDate == date
+
+    override fun setExtraWordsCompleted(date: String, completed: Boolean) {
+        extraWordsCompletedDate = if (completed) date else null
+    }
+
+    override fun isExtraQuizCompleted(date: String): Boolean = extraQuizCompletedDate == date
+
+    override fun setExtraQuizCompleted(date: String, completed: Boolean) {
+        extraQuizCompletedDate = if (completed) date else null
+    }
+
+    override fun isDailySessionFinished(date: String): Boolean = dailySessionFinishedDate == date
+
+    override fun setDailySessionFinished(date: String, finished: Boolean) {
+        dailySessionFinishedDate = if (finished) date else null
+    }
+
+    override fun getDailyCompletedWordsCount(date: String): Int {
+        return if (dailyWordsCompletedDate == date) dailyWordsCompletedCount else 0
+    }
+
+    override fun recordCompletedWordCard(date: String, completedCount: Int) {
+        val current = getDailyCompletedWordsCount(date)
+        dailyWordsCompletedDate = date
+        dailyWordsCompletedCount = maxOf(current, completedCount)
+    }
+
     override fun clearDailyCache(level: String?) {
         if (level != null) {
             dates.remove(level)
@@ -291,6 +514,17 @@ class InMemoryDailyLearningPreferences(
             dailyPracticeCount = 0
             dailyQuizDate = null
             dailyQuizCount = 0
+            rewardedWordsDate = null
+            rewardedWordsCount = 0
+            rewardedQuizDate = null
+            rewardedQuizCount = 0
+            rewardedComboDate = null
+            rewardedComboCount = 0
+            extraWordsCompletedDate = null
+            extraQuizCompletedDate = null
+            dailySessionFinishedDate = null
+            dailyWordsCompletedDate = null
+            dailyWordsCompletedCount = 0
         }
     }
 }

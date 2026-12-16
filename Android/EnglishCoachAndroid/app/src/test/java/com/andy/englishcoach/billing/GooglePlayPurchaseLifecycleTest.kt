@@ -480,93 +480,45 @@ class GooglePlayPurchaseLifecycleTest {
         assertFalse(freshRepo.isPremium)
     }
 
-    // 23. purchaseLifetime_setsOfferToken_whenPurchaseOptionPresent
+    // 23. purchaseLifetime_rejected_discontinuedPlan
     @Test
-    fun purchaseLifetime_setsOfferToken_whenPurchaseOptionPresent() = runBlocking {
-        val json = """
-            {
-                "productId": "com.andy.englishcoach.premium.lifetime",
-                "type": "inapp",
-                "title": "終身方案",
-                "name": "Lifetime",
-                "description": "Lifetime access",
-                "oneTimePurchaseOfferDetailsList": [
-                    {
-                        "formattedPrice": "NT$1,290",
-                        "priceAmountMicros": 1290000000,
-                        "priceCurrencyCode": "TWD",
-                        "purchaseOptionId": "lifetime",
-                        "offerIdToken": "test_lifetime_offer_token_xyz"
-                    }
-                ]
-            }
-        """.trimIndent()
-        val details = createProductDetails(json)
-        cacheProductDetails(details)
-
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        fakeAdapter.launchBillingFlowResult = PlayBillingResult.newBuilder()
-            .setResponseCode(BillingClient.BillingResponseCode.USER_CANCELED)
-            .build()
-
-        val result = repository.purchase(activity, PremiumProduct.LIFETIME)
-        assertTrue(result is BillingResult.Cancelled)
-
-        val flowParams = fakeAdapter.lastBillingFlowParams
-        assertNotNull(flowParams)
-        val productDetailsParamsList = flowParams!!.zzk()
-        assertEquals(1, productDetailsParamsList.size)
-        val firstParams = productDetailsParamsList[0] as BillingFlowParams.ProductDetailsParams
-        assertEquals("test_lifetime_offer_token_xyz", firstParams.zzb())
-    }
-
-    // 24. purchaseLifetime_returnsError_whenOfferTokenMissing
-    @Test
-    fun purchaseLifetime_returnsError_whenOfferTokenMissing() = runBlocking {
-        val json = """
-            {
-                "productId": "com.andy.englishcoach.premium.lifetime",
-                "type": "inapp",
-                "title": "終身方案",
-                "name": "Lifetime",
-                "description": "Lifetime access",
-                "oneTimePurchaseOfferDetailsList": []
-            }
-        """.trimIndent()
-        val details = createProductDetails(json)
-        cacheProductDetails(details)
-
+    fun purchaseLifetime_rejected_discontinuedPlan() = runBlocking {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val result = repository.purchase(activity, PremiumProduct.LIFETIME)
         assertTrue(result is BillingResult.Error)
-        assertEquals("此方案目前無法購買", (result as BillingResult.Error).message)
+        assertEquals("終身方案已停止販售，請選擇月訂閱或年訂閱方案", (result as BillingResult.Error).message)
     }
 
-    // 25. refreshProductCatalog_queriesSubsAndInAppSeparately_noSameProductTypeException
+    // 24. purchaseLifetime_convenienceOverload_rejected_discontinuedPlan
     @Test
-    fun refreshProductCatalog_queriesSubsAndInAppSeparately_noSameProductTypeException() = runBlocking {
+    fun purchaseLifetime_convenienceOverload_rejected_discontinuedPlan() = runBlocking {
+        val result = repository.purchase(PremiumProduct.LIFETIME)
+        assertTrue(result is BillingResult.Error)
+        assertEquals("終身方案已停止販售，請選擇月訂閱或年訂閱方案", (result as BillingResult.Error).message)
+    }
+
+    // 25. refreshProductCatalog_queriesSubsOnly_asLifetimeIsNoLongerPurchasable
+    @Test
+    fun refreshProductCatalog_queriesSubsOnly_asLifetimeIsNoLongerPurchasable() = runBlocking {
         fakeAdapter.queriedProductParams.clear()
 
         val catalogResult = repository.refreshProductCatalog()
 
-        // Verify exactly 2 queries were executed: one for SUBS, one for INAPP
-        assertEquals(2, fakeAdapter.queriedProductParams.size)
+        // Verify exactly 1 query was executed: for SUBS only
+        assertEquals(1, fakeAdapter.queriedProductParams.size)
 
         val firstQuery = fakeAdapter.queriedProductParams[0]
-        val secondQuery = fakeAdapter.queriedProductParams[1]
 
-        // First query is SUBS only
+        // Query is SUBS only
         assertEquals(BillingClient.ProductType.SUBS, firstQuery.zzb())
-        // Second query is INAPP only
-        assertEquals(BillingClient.ProductType.INAPP, secondQuery.zzb())
 
         // Catalog is Empty since fakeAdapter returned emptyList() by default
         assertTrue(catalogResult is BillingProductCatalog.Empty)
     }
 
-    // 26. refreshProductCatalog_cachesMonthlyAnnualAndLifetime_andExposesCatalogAvailable
+    // 26. refreshProductCatalog_cachesMonthlyAndAnnual_andExposesCatalogAvailable
     @Test
-    fun refreshProductCatalog_cachesMonthlyAnnualAndLifetime_andExposesCatalogAvailable() = runBlocking {
+    fun refreshProductCatalog_cachesMonthlyAndAnnual_andExposesCatalogAvailable() = runBlocking {
         val monthlyJson = """
             {
                 "productId": "com.andy.englishcoach.premium.monthly",
@@ -603,16 +555,9 @@ class GooglePlayPurchaseLifecycleTest {
                 "subscriptionOfferDetails": [
                     {
                         "basePlanId": "annual-plan",
-                        "offerId": "annual-trial",
+                        "offerId": null,
                         "offerIdToken": "annual_sub_offer_token_456",
                         "pricingPhases": [
-                            {
-                                "priceAmountMicros": 0,
-                                "priceCurrencyCode": "TWD",
-                                "formattedPrice": "免費試用 7 天",
-                                "billingPeriod": "P7D",
-                                "recurrenceMode": 2
-                            },
                             {
                                 "priceAmountMicros": 990000000,
                                 "priceCurrencyCode": "TWD",
@@ -626,35 +571,13 @@ class GooglePlayPurchaseLifecycleTest {
             }
         """.trimIndent()
 
-        val lifetimeJson = """
-            {
-                "productId": "com.andy.englishcoach.premium.lifetime",
-                "type": "inapp",
-                "title": "終身方案",
-                "name": "Lifetime",
-                "description": "Lifetime access",
-                "oneTimePurchaseOfferDetailsList": [
-                    {
-                        "purchaseOptionId": "lifetime",
-                        "offerId": "lifetime-offer",
-                        "formattedPrice": "NT$1,290",
-                        "priceCurrencyCode": "TWD",
-                        "priceAmountMicros": 1290000000,
-                        "offerIdToken": "lifetime_one_time_token_789"
-                    }
-                ]
-            }
-        """.trimIndent()
-
         val monthlyDetails = createProductDetails(monthlyJson)
         val annualDetails = createProductDetails(annualJson)
-        val lifetimeDetails = createProductDetails(lifetimeJson)
 
         fakeAdapter.queryProductDetailsHandler = { params ->
             val okResult = PlayBillingResult.newBuilder().setResponseCode(BillingClient.BillingResponseCode.OK).build()
             when (params.zzb()) {
                 BillingClient.ProductType.SUBS -> ProductDetailsResult(okResult, listOf(monthlyDetails, annualDetails))
-                BillingClient.ProductType.INAPP -> ProductDetailsResult(okResult, listOf(lifetimeDetails))
                 else -> ProductDetailsResult(okResult, emptyList())
             }
         }
@@ -662,9 +585,9 @@ class GooglePlayPurchaseLifecycleTest {
         val catalogResult = repository.refreshProductCatalog()
         assertTrue(catalogResult is BillingProductCatalog.Available)
         val available = catalogResult as BillingProductCatalog.Available
-        assertEquals(3, available.products.size)
+        assertEquals(2, available.products.size)
 
-        // Verify cache contains all three
+        // Verify cache contains monthly and annual
         val field = GooglePlayBillingRepository::class.java.getDeclaredField("productDetailsCache").apply {
             isAccessible = true
         }
@@ -672,12 +595,12 @@ class GooglePlayPurchaseLifecycleTest {
         val cache = field.get(repository) as java.util.concurrent.ConcurrentHashMap<String, ProductDetails>
         assertNotNull(cache[PremiumProduct.MONTHLY.productId])
         assertNotNull(cache[PremiumProduct.ANNUAL.productId])
-        assertNotNull(cache[PremiumProduct.LIFETIME.productId])
+        assertNull(cache[PremiumProduct.LIFETIME.productId])
     }
 
-    // 27. purchase_allThreeTiers_usesCorrectOfferTokensAfterCatalogRefresh
+    // 27. purchase_purchasableTiers_usesCorrectOfferTokensAfterCatalogRefresh
     @Test
-    fun purchase_allThreeTiers_usesCorrectOfferTokensAfterCatalogRefresh() = runBlocking {
+    fun purchase_purchasableTiers_usesCorrectOfferTokensAfterCatalogRefresh() = runBlocking {
         val monthlyJson = """
             {
                 "productId": "com.andy.englishcoach.premium.monthly",
@@ -714,8 +637,8 @@ class GooglePlayPurchaseLifecycleTest {
                 "subscriptionOfferDetails": [
                     {
                         "basePlanId": "annual-plan",
-                        "offerId": "annual-trial",
-                        "offerIdToken": "annual_sub_offer_token_456",
+                        "offerId": "annual-trial-offer",
+                        "offerIdToken": "annual_sub_offer_token_trial_ignored",
                         "pricingPhases": [
                             {
                                 "priceAmountMicros": 0,
@@ -732,26 +655,20 @@ class GooglePlayPurchaseLifecycleTest {
                                 "recurrenceMode": 1
                             }
                         ]
-                    }
-                ]
-            }
-        """.trimIndent()
-
-        val lifetimeJson = """
-            {
-                "productId": "com.andy.englishcoach.premium.lifetime",
-                "type": "inapp",
-                "title": "終身方案",
-                "name": "Lifetime",
-                "description": "Lifetime access",
-                "oneTimePurchaseOfferDetailsList": [
+                    },
                     {
-                        "purchaseOptionId": "lifetime",
-                        "offerId": "lifetime-offer",
-                        "formattedPrice": "NT$1,290",
-                        "priceCurrencyCode": "TWD",
-                        "priceAmountMicros": 1290000000,
-                        "offerIdToken": "lifetime_one_time_token_789"
+                        "basePlanId": "annual-plan",
+                        "offerId": null,
+                        "offerIdToken": "annual_sub_offer_token_no_trial",
+                        "pricingPhases": [
+                            {
+                                "priceAmountMicros": 990000000,
+                                "priceCurrencyCode": "TWD",
+                                "formattedPrice": "NT$990",
+                                "billingPeriod": "P1Y",
+                                "recurrenceMode": 1
+                            }
+                        ]
                     }
                 ]
             }
@@ -759,13 +676,11 @@ class GooglePlayPurchaseLifecycleTest {
 
         val monthlyDetails = createProductDetails(monthlyJson)
         val annualDetails = createProductDetails(annualJson)
-        val lifetimeDetails = createProductDetails(lifetimeJson)
 
         fakeAdapter.queryProductDetailsHandler = { params ->
             val okResult = PlayBillingResult.newBuilder().setResponseCode(BillingClient.BillingResponseCode.OK).build()
             when (params.zzb()) {
                 BillingClient.ProductType.SUBS -> ProductDetailsResult(okResult, listOf(monthlyDetails, annualDetails))
-                BillingClient.ProductType.INAPP -> ProductDetailsResult(okResult, listOf(lifetimeDetails))
                 else -> ProductDetailsResult(okResult, emptyList())
             }
         }
@@ -785,19 +700,17 @@ class GooglePlayPurchaseLifecycleTest {
         var firstParams = paramsList[0] as BillingFlowParams.ProductDetailsParams
         assertEquals("monthly_sub_offer_token_123", firstParams.zzb())
 
-        // 2. Purchase Annual (selects trial offerToken)
+        // 2. Purchase Annual (selects non-trial base offerToken, ignoring free trial offer)
         repository.purchase(activity, PremiumProduct.ANNUAL)
         assertNotNull(fakeAdapter.lastBillingFlowParams)
         paramsList = fakeAdapter.lastBillingFlowParams!!.zzk()
         firstParams = paramsList[0] as BillingFlowParams.ProductDetailsParams
-        assertEquals("annual_sub_offer_token_456", firstParams.zzb())
+        assertEquals("annual_sub_offer_token_no_trial", firstParams.zzb())
 
-        // 3. Purchase Lifetime (selects lifetime one-time offerToken)
-        repository.purchase(activity, PremiumProduct.LIFETIME)
-        assertNotNull(fakeAdapter.lastBillingFlowParams)
-        paramsList = fakeAdapter.lastBillingFlowParams!!.zzk()
-        firstParams = paramsList[0] as BillingFlowParams.ProductDetailsParams
-        assertEquals("lifetime_one_time_token_789", firstParams.zzb())
+        // 3. Purchase Lifetime is rejected as discontinued
+        val lifetimeResult = repository.purchase(activity, PremiumProduct.LIFETIME)
+        assertTrue(lifetimeResult is BillingResult.Error)
+        assertEquals("終身方案已停止販售，請選擇月訂閱或年訂閱方案", (lifetimeResult as BillingResult.Error).message)
     }
 
     // 28. testScenarioF_monthlyToAnnual_attachesSubscriptionUpdateParams
@@ -932,29 +845,9 @@ class GooglePlayPurchaseLifecycleTest {
         assertEquals(BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.DEFERRED, getReplacementMode(updateParams))
     }
 
-    // 30. testScenarioH_monthlyToLifetime_doesNotAttachSubscriptionUpdateParams
+    // 30. testScenarioH_monthlyUser_purchasingLifetimeIsRejected_butExistingLifetimeCanBeRestored
     @Test
-    fun testScenarioH_monthlyToLifetime_doesNotAttachSubscriptionUpdateParams() = runBlocking {
-        val lifetimeDetails = createProductDetails("""
-            {
-                "productId": "com.andy.englishcoach.premium.lifetime",
-                "type": "inapp",
-                "title": "終身方案",
-                "name": "Lifetime",
-                "description": "Lifetime access",
-                "oneTimePurchaseOfferDetailsList": [
-                    {
-                        "purchaseOptionId": "lifetime",
-                        "offerIdToken": "lifetime_token_333",
-                        "formattedPrice": "NT$1,290",
-                        "priceCurrencyCode": "TWD",
-                        "priceAmountMicros": 1290000000
-                    }
-                ]
-            }
-        """.trimIndent())
-        cacheProductDetails(lifetimeDetails)
-
+    fun testScenarioH_monthlyUser_purchasingLifetimeIsRejected_butExistingLifetimeCanBeRestored() = runBlocking {
         val monthlyPurchase = createPurchase(
             productId = PremiumProduct.MONTHLY.productId,
             orderId = "GPA.5555-6666",
@@ -963,19 +856,17 @@ class GooglePlayPurchaseLifecycleTest {
             purchaseState = Purchase.PurchaseState.PURCHASED
         )
         repository.processPurchases(listOf(monthlyPurchase))
+        assertEquals(PremiumProduct.MONTHLY, (repository.entitlement.value as PremiumEntitlement.Premium).product)
+        assertEquals("existing_monthly_purchase_token", repository.activeSubscriptionPurchaseToken)
 
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        fakeAdapter.launchBillingFlowResult = PlayBillingResult.newBuilder()
-            .setResponseCode(BillingClient.BillingResponseCode.USER_CANCELED)
-            .build()
 
-        repository.purchase(activity, PremiumProduct.LIFETIME)
+        // 1. Direct purchase of Lifetime is rejected
+        val purchaseResult = repository.purchase(activity, PremiumProduct.LIFETIME)
+        assertTrue(purchaseResult is BillingResult.Error)
+        assertEquals("終身方案已停止販售，請選擇月訂閱或年訂閱方案", (purchaseResult as BillingResult.Error).message)
 
-        assertNotNull(fakeAdapter.lastBillingFlowParams)
-        val updateParams = getSubscriptionUpdateParams(fakeAdapter.lastBillingFlowParams!!)
-        val oldToken = updateParams?.let { getOldPurchaseToken(it) }
-        assertNull("Old purchase token must NOT be attached for INAPP Lifetime purchases", oldToken)
-
+        // 2. Existing Lifetime purchase restored via processPurchases grants Lifetime
         val lifetimePurchase = createPurchase(
             productId = PremiumProduct.LIFETIME.productId,
             orderId = "GPA.7777-8888",

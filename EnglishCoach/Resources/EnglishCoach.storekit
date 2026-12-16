@@ -22,6 +22,8 @@
   ],
   "settings" : {
     "_failTransactionsEnabled" : false,
+    "_locale" : "zh_TW",
+    "_storefront" : "TWN",
     "_storeKitErrors" : [
 
     ]
@@ -45,14 +47,14 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "90",
+          "displayPrice" : "99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6450000002",
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "解鎖全 3,070 單字庫與每日無限練習",
+              "description" : "解鎖全 3,600 單字庫、雙向語音即時翻譯與自訂每日練習",
               "displayName" : "EnglishCoach 月費尊榮會員",
               "locale" : "zh_TW"
             }
@@ -70,14 +72,14 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "690",
+          "displayPrice" : "490",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6450000003",
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "解鎖全 3,070 單字庫與每日無限練習（最划算）",
+              "description" : "解鎖全 3,600 單字庫、雙向語音即時翻譯與自訂每日練習（最划算）",
               "displayName" : "EnglishCoach 年費尊榮會員",
               "locale" : "zh_TW"
             }

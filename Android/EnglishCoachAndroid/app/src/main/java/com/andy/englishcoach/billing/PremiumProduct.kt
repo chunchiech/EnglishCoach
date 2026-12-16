@@ -37,9 +37,9 @@ enum class PremiumProduct(
         displayPrice = "NT$690",
         billingPeriod = "/ 年",
         type = PremiumProductType.SUBSCRIPTION,
-        hasFreeTrial = true,
-        freeTrialDays = 7,
-        description = "享有 7 天免費試用"
+        hasFreeTrial = false,
+        freeTrialDays = 0,
+        description = "超值首選，按年自動續訂"
     ),
     LIFETIME(
         productId = "com.andy.englishcoach.premium.lifetime",
@@ -47,11 +47,23 @@ enum class PremiumProduct(
         displayPrice = "NT$1,290",
         billingPeriod = "一次性購買",
         type = PremiumProductType.ONE_TIME,
-        description = "一次買斷，永久享有全部功能"
+        hasFreeTrial = false,
+        freeTrialDays = 0,
+        description = "歷史購買者尊榮權益相容模式（已停止新販售）"
     );
 
     val isSubscription: Boolean get() = type == PremiumProductType.SUBSCRIPTION
     val isOneTime: Boolean get() = type == PremiumProductType.ONE_TIME
+    val isPurchasable: Boolean get() = this != LIFETIME
+
+    companion object {
+        /**
+         * List of currently purchasable commercial products.
+         * Only Monthly and Annual subscriptions are purchasable.
+         * Lifetime is preserved exclusively for historical purchase entitlement compatibility.
+         */
+        val purchasableProducts: List<PremiumProduct> = listOf(MONTHLY, ANNUAL)
+    }
 
     val productInfo: PremiumProductInfo
         get() = PremiumProductInfo(

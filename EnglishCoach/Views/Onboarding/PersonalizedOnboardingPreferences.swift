@@ -22,6 +22,10 @@ public struct LearningScenario: Identifiable, Hashable {
     }
 }
 
+public extension Notification.Name {
+    static let onboardingDidComplete = Notification.Name("EnglishCoach.onboardingDidComplete")
+}
+
 public class PersonalizedOnboardingPreferences: ObservableObject {
     public static let shared = PersonalizedOnboardingPreferences()
     
@@ -128,6 +132,7 @@ public class PersonalizedOnboardingPreferences: ObservableObject {
         UserDefaults.standard.set(target.rawValue, forKey: "user_level")
         DatabaseManager.shared.clearTodayWordsCache()
         UserDefaults.standard.set(true, forKey: Self.onboardingCompletedKey)
+        NotificationCenter.default.post(name: .onboardingDidComplete, object: nil)
     }
     
     public func toggleScenario(_ id: String) {

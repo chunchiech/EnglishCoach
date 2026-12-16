@@ -68,14 +68,6 @@ public struct ReviewView: View {
             .sheet(item: $selectedWord) { word in
                 cardReviewSheet(word: word)
             }
-            .sheet(isPresented: $showPaywall) {
-                PremiumView()
-            }
-            .alert("今日目標已達成", isPresented: $showTargetReachedAlert) {
-                Button("確定", role: .cancel) { }
-            } message: {
-                Text("您已完成今日設定的 \(practiceManager.premiumDailyTarget) 題目標！")
-            }
             .onAppear {
                 loadErrorWords()
             }
@@ -212,29 +204,12 @@ public struct ReviewView: View {
         }
     }
     
-    private var remainingQuota: Int {
-        if premiumManager.isPremium {
-            if practiceManager.premiumDailyTarget == -1 {
-                return 10
-            }
-            return max(0, practiceManager.premiumDailyTarget - practiceManager.todayCompletedCount)
-        }
-        return practiceManager.remainingFreeQuestions
-    }
-    
     private var quizQuestionCount: Int {
-        let maxAllowed = remainingQuota
-        return min(errorWords.count, min(10, maxAllowed))
+        return min(errorWords.count, 10)
     }
     
     private var quizButtonTitle: String {
-        if !premiumManager.isPremium && practiceManager.isDailyLimitReached {
-            return "解鎖 Premium 進行複習測驗 ➜"
-        } else if premiumManager.isPremium && practiceManager.isDailyLimitReached {
-            return "今日目標已達成（共 \(practiceManager.premiumDailyTarget) 題）"
-        } else {
-            return "開始複習測驗（共 \(quizQuestionCount) 題）➜"
-        }
+        return "開始複習測驗（共 \(quizQuestionCount) 題）➜"
     }
     
     private var isTodayQuizCompleted: Bool {
@@ -436,19 +411,10 @@ public struct ReviewView: View {
             DatabaseManager.shared.incrementWrongCount(wordId: question.word.id)
         }
         quizResults.append((word: question.word, isCorrect: isCorrect))
-        _ = DailyPracticeManager.shared.recordCompletedQuestion(id: "review_\(question.word.id)")
     }
     
     private func handleNextReviewQuizQuestion() {
         if quizIndex < quizQuestions.count - 1 {
-            if !premiumManager.isPremium && practiceManager.isDailyLimitReached {
-                showPaywall = true
-                return
-            }
-            if premiumManager.isPremium && practiceManager.isDailyLimitReached {
-                showTargetReachedAlert = true
-                return
-            }
             selectedOption = nil
             isAnswered = false
             withAnimation(.easeInOut) {
@@ -576,25 +542,10 @@ public struct ReviewView: View {
     }
     
     private func startReviewQuiz() {
-        if !premiumManager.isPremium && practiceManager.isDailyLimitReached {
-            showPaywall = true
-            return
-        }
-        if premiumManager.isPremium && practiceManager.isDailyLimitReached {
-            showTargetReachedAlert = true
-            return
-        }
         if errorWords.isEmpty { return }
         
         let count = quizQuestionCount
-        guard count > 0 else {
-            if premiumManager.isPremium {
-                showTargetReachedAlert = true
-            } else {
-                showPaywall = true
-            }
-            return
-        }
+        guard count > 0 else { return }
         
         let selectWords = errorWords.shuffled().prefix(count)
         var tempQuestions: [QuizQuestion] = []

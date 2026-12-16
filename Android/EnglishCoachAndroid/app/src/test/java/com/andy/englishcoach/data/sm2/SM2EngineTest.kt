@@ -159,4 +159,35 @@ class SM2EngineTest {
             assertEquals("Vector $index: Date mismatch", v.expectedDate, output.nextReviewDate)
         }
     }
+
+    @Test
+    fun testDefensiveGuardsMatchIosBounds() {
+        // Corrupted zero interval at repCount >= 2 must still schedule >= 1 day (no infinite due loop)
+        val zeroInterval = SM2Engine.calculate(
+            SM2State(easinessFactor = 2.5, intervalDays = 0, repetitionCount = 2),
+            isCorrect = true,
+            reviewDate = testDate
+        )
+        assertTrue("Corrupted zero interval must recover to >= 1 day", zeroInterval.intervalDays >= 1)
+        assertEquals(2, zeroInterval.intervalDays) // Kotlin round(max(1, 0) * 2.5) = 2 (half-to-even)
+        assertEquals(3, zeroInterval.repetitionCount)
+
+        // NaN / non-positive EF falls back to DEFAULT_EASINESS_FACTOR (2.5)
+        val nanEf = SM2Engine.calculate(
+            SM2State(easinessFactor = Double.NaN, intervalDays = 6, repetitionCount = 2),
+            isCorrect = true,
+            reviewDate = testDate
+        )
+        assertEquals(2.5, nanEf.easinessFactor, 0.0001)
+        assertEquals(15, nanEf.intervalDays)
+
+        // Extreme interval & repetition clamped to [1, 36500] and [0, 10000]
+        val extreme = SM2Engine.calculate(
+            SM2State(easinessFactor = 3.0, intervalDays = 30000, repetitionCount = 10000),
+            isCorrect = true,
+            reviewDate = testDate
+        )
+        assertEquals(SM2Engine.MAX_INTERVAL_DAYS, extreme.intervalDays)
+        assertEquals(SM2Engine.MAX_REPETITION_COUNT, extreme.repetitionCount)
+    }
 }

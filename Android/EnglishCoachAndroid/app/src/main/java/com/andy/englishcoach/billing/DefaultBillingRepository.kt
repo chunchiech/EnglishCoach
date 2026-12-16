@@ -24,7 +24,7 @@ class DefaultBillingRepository : BillingRepository {
     override val catalogState: StateFlow<BillingProductCatalog> = _catalogState.asStateFlow()
 
     override fun getProducts(): List<PremiumProductInfo> {
-        return PremiumProduct.entries.map { it.productInfo }
+        return PremiumProduct.purchasableProducts.map { it.productInfo }
     }
 
     override suspend fun refreshEntitlements(): PremiumEntitlement {
@@ -32,6 +32,9 @@ class DefaultBillingRepository : BillingRepository {
     }
 
     override suspend fun purchase(product: PremiumProduct): BillingResult {
+        if (product == PremiumProduct.LIFETIME || product.isOneTime) {
+            return BillingResult.Error("終身方案已停止販售，請選擇月訂閱或年訂閱方案")
+        }
         return BillingResult.Error("Google Play 商店尚未開放正式購買，敬請期待正式上架！")
     }
 

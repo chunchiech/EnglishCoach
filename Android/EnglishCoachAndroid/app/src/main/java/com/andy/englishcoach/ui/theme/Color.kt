@@ -1,10 +1,14 @@
 package com.andy.englishcoach.ui.theme
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
 /**
  * EnglishCoach Design System Color Tokens.
  * Source of Truth: iOS EnglishCoach Production UI.
+ * Semantic tokens automatically adapt to Light and Dark Mode via MaterialTheme.colorScheme.
  */
 object EnglishCoachColors {
     // Primary Brand Colors
@@ -15,23 +19,38 @@ object EnglishCoachColors {
     val Orange = Color(0xFFFF9500)       // iOS System Orange (#FF9500)
     val Red = Color(0xFFFF3B30)          // iOS System Red (#FF3B30)
 
-    // Neutral Colors - Light Theme
-    val Background = Color(0xFFF2F2F7)   // iOS systemGroupedBackground (#F2F2F7)
-    val Surface = Color(0xFFFFFFFF)      // iOS secondarySystemGroupedBackground (#FFFFFF)
-    val SurfaceVariant = Color(0xFFE5E5EA)
-    val TextPrimary = Color(0xFF1C1C1E)  // iOS label / primary text
-    val TextSecondary = Color(0xFF8E8E93)// iOS secondaryLabel / secondary text
-    val Border = Color(0xFFE5E5EA)       // iOS separator / border
-    val CardBorder = Color(0xFFE5E5EA)   // Border alias for card outlines
+    // Static Light Tokens (used by EnglishCoachLightColorScheme)
+    val BackgroundLight = Color(0xFFF2F2F7)   // iOS systemGroupedBackground (#F2F2F7)
+    val SurfaceLight = Color(0xFFFFFFFF)      // iOS secondarySystemGroupedBackground (#FFFFFF)
+    val SurfaceVariantLight = Color(0xFFE5E5EA)
+    val TextPrimaryLight = Color(0xFF1C1C1E)  // iOS label / primary text
+    val TextSecondaryLight = Color(0xFF8E8E93)// iOS secondaryLabel / secondary text
+    val BorderLight = Color(0xFFE5E5EA)       // iOS separator / border
     val Disabled = Color(0xFFD1D1D6)
 
-    // Neutral Colors - Dark Theme
+    // Static Dark Tokens (used by EnglishCoachDarkColorScheme)
     val BackgroundDark = Color(0xFF000000)
     val SurfaceDark = Color(0xFF1C1C1E)
     val SurfaceVariantDark = Color(0xFF2C2C2E)
     val TextPrimaryDark = Color(0xFFFFFFFF)
     val TextSecondaryDark = Color(0xFF98989D)
     val BorderDark = Color(0xFF38383A)
+
+    // Theme-aware Semantic Tokens (Light & Dark Mode Parity)
+    val Background: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background
+    val Surface: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surface
+    val SurfaceVariant: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceVariant
+    val TextPrimary: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface
+    val TextSecondary: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurfaceVariant
+    val Border: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
+    val CardBorder: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
 }
 
 // Top-level aliases for direct access
@@ -41,11 +60,6 @@ val EnglishCoachIndigo = EnglishCoachColors.Indigo
 val EnglishCoachGreen = EnglishCoachColors.Green
 val EnglishCoachOrange = EnglishCoachColors.Orange
 val EnglishCoachRed = EnglishCoachColors.Red
-val EnglishCoachBackground = EnglishCoachColors.Background
-val EnglishCoachSurface = EnglishCoachColors.Surface
-val EnglishCoachTextPrimary = EnglishCoachColors.TextPrimary
-val EnglishCoachTextSecondary = EnglishCoachColors.TextSecondary
-val EnglishCoachBorder = EnglishCoachColors.Border
 val EnglishCoachDisabled = EnglishCoachColors.Disabled
 
 // Backward compatibility with previous M3 defaults

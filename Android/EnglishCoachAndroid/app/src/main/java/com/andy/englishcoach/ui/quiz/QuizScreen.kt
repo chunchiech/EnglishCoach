@@ -27,11 +27,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -56,9 +60,45 @@ fun QuizScreen(
     viewModel: QuizViewModel,
     onComplete: () -> Unit = {},
     onNavigateToReview: (() -> Unit)? = null,
+    onNavigateToTranslation: (() -> Unit)? = null,
+    onStartExtraWords: (() -> Unit)? = null,
+    onWatchRewardedAd: (() -> Unit)? = null,
+    onNavigateToCelebration: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(viewModel) {
+        // Grant Quiz TTS authorization when entering Quiz screen
+        viewModel.authorizeQuiz()
+        // Start quiz only when screen is entered (not in init)
+        viewModel.startQuiz()
+        onDispose {
+            // Revoke Quiz TTS authorization when leaving Quiz screen
+            viewModel.revokeQuiz()
+            viewModel.stopPlayback()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    viewModel.revokeQuiz()
+                    viewModel.stopPlayback()
+                }
+                Lifecycle.Event.ON_START -> {
+                    viewModel.authorizeQuiz()
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -120,7 +160,15 @@ fun QuizScreen(
                         result = uiState.result!!,
                         onSpeakSentence = { viewModel.speakSentence(it) },
                         onBackToHome = onComplete,
-                        onNavigateToReview = onNavigateToReview
+                        onNavigateToReview = onNavigateToReview,
+                        onNavigateToTranslation = onNavigateToTranslation,
+                        canClaimRewardedQuiz = uiState.canClaimRewardedCombo,
+                        hasUnlockedBonusWords = uiState.hasClaimedRewardedCombo,
+                        showComboUnlockedPrompt = uiState.showComboUnlockedPrompt,
+                        onDismissComboPrompt = { viewModel.dismissComboUnlockedPrompt() },
+                        onWatchRewardedAd = onWatchRewardedAd,
+                        onStartExtraWords = onStartExtraWords,
+                        onNavigateToCelebration = onNavigateToCelebration
                     )
                 }
                 uiState.questions.isEmpty() -> {

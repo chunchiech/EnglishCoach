@@ -156,7 +156,7 @@ final class PhotoTranslationOCRTests: XCTestCase {
         XCTAssertFalse(allWords.isEmpty, "單字資料庫不可為空")
         
         // Pick an existing word from the database
-        guard let testWord = allWords.first else {
+        guard let testWord = allWords.first(where: { $0.word.count >= 3 }) ?? allWords.first else {
             XCTFail("Word list is empty")
             return
         }

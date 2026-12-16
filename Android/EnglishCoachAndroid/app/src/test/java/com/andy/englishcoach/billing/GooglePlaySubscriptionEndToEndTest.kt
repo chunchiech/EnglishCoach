@@ -161,7 +161,6 @@ class GooglePlaySubscriptionEndToEndTest {
                         "basePlanId": "annual-plan",
                         "offerIdToken": "annual_sub_offer_token_456",
                         "pricingPhases": [
-                            {"priceAmountMicros": 0, "priceCurrencyCode": "TWD", "formattedPrice": "免費試用 7 天", "billingPeriod": "P7D", "recurrenceMode": 2},
                             {"priceAmountMicros": 690000000, "priceCurrencyCode": "TWD", "formattedPrice": "NT$690", "billingPeriod": "P1Y", "recurrenceMode": 1}
                         ]
                     }
@@ -206,24 +205,26 @@ class GooglePlaySubscriptionEndToEndTest {
         val catalogResult = billingRepo.refreshProductCatalog()
         assertTrue("Catalog must be available", catalogResult is BillingProductCatalog.Available)
         val available = catalogResult as BillingProductCatalog.Available
-        assertEquals(3, available.products.size)
+        assertEquals(2, available.products.size)
 
-        // Verify SUBS and INAPP queries were separated (no "All products should be of the same product type" exception)
-        assertEquals(2, fakeAdapter.queriedProductParams.size)
+        // Verify SUBS query was executed (no INAPP query for purchasable catalog)
+        assertEquals(1, fakeAdapter.queriedProductParams.size)
         assertEquals(BillingClient.ProductType.SUBS, fakeAdapter.queriedProductParams[0].zzb())
-        assertEquals(BillingClient.ProductType.INAPP, fakeAdapter.queriedProductParams[1].zzb())
 
-        // Verify products retrieved
+        // Verify products retrieved (Lifetime is excluded from purchasable catalog)
         val monthly = available.products.firstOrNull { it.product == PremiumProduct.MONTHLY }
         val annual = available.products.firstOrNull { it.product == PremiumProduct.ANNUAL }
         val lifetime = available.products.firstOrNull { it.product == PremiumProduct.LIFETIME }
 
         assertNotNull(monthly)
         assertNotNull(annual)
-        assertNotNull(lifetime)
+        assertNull("Lifetime must NOT be in purchasable catalog", lifetime)
         assertEquals("NT$90", monthly?.displayPrice)
         assertEquals("NT$690", annual?.displayPrice)
-        assertEquals("NT$1,290", lifetime?.displayPrice)
+        assertFalse(monthly?.hasFreeTrial ?: true)
+        assertFalse(annual?.hasFreeTrial ?: true)
+        assertEquals(0, monthly?.freeTrialDays)
+        assertEquals(0, annual?.freeTrialDays)
     }
 
     // 2. BillingClient connection 正常
@@ -424,12 +425,12 @@ class GooglePlaySubscriptionEndToEndTest {
         assertEquals(30, state.dailyTarget)
         assertEquals("30 題", state.dailyTargetText)
 
-        // Change 30 -> Unlimited (-1)
-        assertTrue(dashboardVm.selectDailyTarget(DailyTargetPolicy.UNLIMITED_TARGET))
+        // Change 30 -> 100
+        assertTrue(dashboardVm.selectDailyTarget(100))
         state = dashboardVm.calculateDashboardState()
-        assertEquals(DailyTargetPolicy.UNLIMITED_TARGET, state.dailyTarget)
-        assertTrue(state.isUnlimitedTarget)
-        assertEquals("不限", state.dailyTargetText)
+        assertEquals(100, state.dailyTarget)
+        assertEquals("100 題", state.dailyTargetText)
+        assertFalse(state.isUnlimitedTarget)
     }
 
     // 10. 不得透過 UI 狀態假裝 Premium，權限必須以實際 entitlement 為準

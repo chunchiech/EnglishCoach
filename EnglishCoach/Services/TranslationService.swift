@@ -173,11 +173,15 @@ public final class AppleTranslationService: ObservableObject, TranslationService
         let now = Date()
         let srcName = source.languageCode?.identifier ?? "unknown"
         let tgtName = target.languageCode?.identifier ?? "unknown"
+        #if DEBUG
         print("[DEBUG Translation] Session 注入 Service: key = \(key), sourceLanguage = \(srcName), targetLanguage = \(tgtName), 注入時間 = \(now)")
+        #endif
         
         // Notify all waiters immediately
         if let waiters = sessionWaiters.removeValue(forKey: key) {
+            #if DEBUG
             print("[DEBUG Translation] 喚醒 \(waiters.count) 個掛起等待該 Session 的翻譯任務！")
+            #endif
             for waiter in waiters {
                 waiter.resume(returning: true)
             }
@@ -187,7 +191,9 @@ public final class AppleTranslationService: ObservableObject, TranslationService
     @available(iOS 18.0, macOS 15.0, *)
     public func invalidateSession(from source: Locale.Language, to target: Locale.Language) {
         let key = pairKey(from: source, to: target)
+        #if DEBUG
         print("[DEBUG Translation] 釋放 Session: key = \(key)")
+        #endif
         sessionsByPair.removeValue(forKey: key)
         if let active = activeSession as? TranslationSession,
            let aSrc = active.sourceLanguage, let aTgt = active.targetLanguage,
@@ -197,7 +203,9 @@ public final class AppleTranslationService: ObservableObject, TranslationService
     }
     
     public func clearSession() {
+        #if DEBUG
         print("[DEBUG Translation] 清空所有 TranslationSession 快取")
+        #endif
         self.activeSession = nil
         self.sessionsByPair.removeAll()
         for (_, waiters) in sessionWaiters {
@@ -224,11 +232,15 @@ public final class AppleTranslationService: ObservableObject, TranslationService
         #else
         let key = pairKey(from: source, to: target)
         if sessionsByPair[key] != nil {
+            #if DEBUG
             print("[DEBUG Translation] Session 已存在，立即通過等待: key = \(key)")
+            #endif
             return true
         }
         
+        #if DEBUG
         print("[DEBUG Translation] 開始等待 Session 建立完成: key = \(key), 最大等候時間 = \(timeoutSeconds) 秒...")
+        #endif
         return await withCheckedContinuation { continuation in
             let box = ContinuationBox(continuation)
             if self.sessionWaiters[key] == nil {
@@ -250,7 +262,9 @@ public final class AppleTranslationService: ObservableObject, TranslationService
                 if isPresent {
                     box.resume(returning: true)
                 } else {
+                    #if DEBUG
                     print("[DEBUG Translation] 等待 Session 逾時 (\(timeoutSeconds) 秒): key = \(key)")
+                    #endif
                     box.resume(returning: false)
                 }
             }
@@ -321,7 +335,9 @@ public final class AppleTranslationService: ObservableObject, TranslationService
             #endif
             
             guard let session = sessionToUse else {
+                #if DEBUG
                 print("[DEBUG Translation] 翻譯失敗: Session 尚未就緒 (pairKey = \(key))")
+                #endif
                 throw TranslationError.sessionUnavailable
             }
             
@@ -330,13 +346,17 @@ public final class AppleTranslationService: ObservableObject, TranslationService
                 let sTgtCode = sTgt.languageCode?.identifier ?? ""
                 let reqTgtCode = target.languageCode?.identifier ?? ""
                 if !sTgtCode.isEmpty && !reqTgtCode.isEmpty && sTgtCode != reqTgtCode {
+                    #if DEBUG
                     print("[DEBUG Translation] 翻譯失敗: 語言配對不符 (session target = \(sTgtCode), requested target = \(reqTgtCode))")
+                    #endif
                     throw TranslationError.languagePairUnsupported
                 }
             }
             
             let startTime = Date()
+            #if DEBUG
             print("[DEBUG Translation] 翻譯任務開始時間 = \(startTime), 字元長度 = \(trimmed.count), 配對 = \(key)")
+            #endif
             
             do {
                 let response = try await withThrowingTaskGroup(of: TranslationSession.Response.self) { group in
@@ -355,7 +375,9 @@ public final class AppleTranslationService: ObservableObject, TranslationService
                     return res
                 }
                 let duration = Date().timeIntervalSince(startTime)
+                #if DEBUG
                 print("[DEBUG Translation] 翻譯成功: 回傳字元數 = \(response.targetText.count), 耗時 = \(String(format: "%.2f", duration)) 秒")
+                #endif
                 return TranslationResult(
                     text: response.targetText,
                     isMock: false,
@@ -363,7 +385,9 @@ public final class AppleTranslationService: ObservableObject, TranslationService
                     targetLanguage: target.languageCode?.identifier ?? "unknown"
                 )
             } catch {
+                #if DEBUG
                 print("[DEBUG Translation] 翻譯失敗: \(error.localizedDescription)")
+                #endif
                 throw TranslationError.translationFailed(error.localizedDescription)
             }
             #else

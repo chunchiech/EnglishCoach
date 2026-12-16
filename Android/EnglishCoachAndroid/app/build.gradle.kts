@@ -28,10 +28,18 @@ android {
         applicationId = "com.andy.englishcoach"
         minSdk = 24
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.0"
+        versionCode = 23
+        versionName = "1.3.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Google Official Android Test AdMob IDs (Used for debug/tests)
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("Boolean", "IS_ADMOB_CONFIGURED", "true")
+        buildConfigField("Boolean", "IS_ADMOB_TEST_ENVIRONMENT", "true")
+        buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-3940256099942544~3347511713\"")
+        buildConfigField("String", "ADMOB_REWARDED_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
     }
 
     signingConfigs {
@@ -52,10 +60,20 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Production AdMob configuration: Rewarded Ad enabled for TOEIC Listening
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-9011851536297498~4978485116"
+            buildConfigField("Boolean", "IS_ADMOB_CONFIGURED", "true")
+            buildConfigField("Boolean", "IS_ADMOB_TEST_ENVIRONMENT", "false")
+            buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-9011851536297498~4978485116\"")
+            buildConfigField("String", "ADMOB_REWARDED_AD_UNIT_ID", "\"ca-app-pub-9011851536297498/4914905930\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_AD_UNIT_ID", "\"\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -67,6 +85,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -96,6 +115,18 @@ dependencies {
 
     // Google Play Billing
     implementation(libs.android.billing.ktx)
+
+    // Google Play In-App Review
+    implementation(libs.play.review.ktx)
+
+    // Google Mobile Ads (AdMob)
+    implementation(libs.play.services.ads)
+
+    // Google ML Kit On-device Translate & Text Recognition v2 (Latin + Chinese Bundled OCR)
+    implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.mlkit.text.recognition.chinese)
+    implementation(libs.androidx.exifinterface)
 
     // Room Database
     implementation(libs.androidx.room.runtime)

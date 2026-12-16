@@ -1,25 +1,71 @@
 name: EnglishCoach
 options:
   bundleIdPrefix: com.andy
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    from: "11.13.0"
 targets:
   EnglishCoach:
     type: application
     platform: iOS
     deploymentTarget: "16.0"
+    attributes:
+      DevelopmentTeam: 2P8SRV3VG2
+      ProvisioningStyle: Automatic
     sources:
       - path: EnglishCoach
+        excludes:
+          - "build/**"
+    info:
+      path: EnglishCoach/Info.plist
+      properties:
+        CFBundleShortVersionString: "1.2.4"
+        CFBundleVersion: "18"
+        GADApplicationIdentifier: "$(INFOPLIST_KEY_GADApplicationIdentifier)"
+        ITSAppUsesNonExemptEncryption: false
+    dependencies:
+      - package: GoogleMobileAds
     settings:
-      CODE_SIGN_STYLE: Automatic
-      DEVELOPMENT_TEAM: 2P8SRV3VG2
-      PRODUCT_BUNDLE_IDENTIFIER: com.andy.EnglishCoach
-      GENERATE_INFOPLIST_FILE: YES
-      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-      INFOPLIST_KEY_UILaunchScreen_Generation: true
-      INFOPLIST_KEY_UIRequiresFullScreen: true
-      INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
-      INFOPLIST_KEY_CFBundleDisplayName: "EnglishCoach - 多益單字與口說教練"
-      MARKETING_VERSION: "1.1.0"
-      CURRENT_PROJECT_VERSION: "1"
+      base:
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: 2P8SRV3VG2
+        PRODUCT_BUNDLE_IDENTIFIER: com.andy.EnglishCoach
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        INFOPLIST_KEY_UIRequiresFullScreen: true
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_CFBundleDisplayName: "EnglishCoach - 多益單字與口說教練"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "EnglishCoach 需要使用麥克風進行即時語音輸入與雙向口說翻譯練習。"
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "EnglishCoach 需要語音辨識權限將您的語音轉換為文字以進行翻譯。"
+        MARKETING_VERSION: "1.2.4"
+        CURRENT_PROJECT_VERSION: "18"
+      configs:
+        Debug:
+          INFOPLIST_KEY_GADApplicationIdentifier: "ca-app-pub-3940256099942544~1458002511"
+        Release:
+          INFOPLIST_KEY_GADApplicationIdentifier: "ca-app-pub-9011851536297498~4450047672"
+  EnglishCoachTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "16.0"
+    attributes:
+      DevelopmentTeam: 2P8SRV3VG2
+      ProvisioningStyle: Automatic
+    sources:
+      - path: EnglishCoachTests
+    dependencies:
+      - target: EnglishCoach
+    settings:
+      base:
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: 2P8SRV3VG2
+        PRODUCT_BUNDLE_IDENTIFIER: com.andy.EnglishCoachTests
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.2.4"
+        CURRENT_PROJECT_VERSION: "18"
 schemes:
   EnglishCoach:
     build:
@@ -28,5 +74,6 @@ schemes:
     run:
       config: Debug
       storeKitConfiguration: EnglishCoach/Resources/EnglishCoach.storekit
-
-
+    test:
+      targets:
+        - EnglishCoachTests

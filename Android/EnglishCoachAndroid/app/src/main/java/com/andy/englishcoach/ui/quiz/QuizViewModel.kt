@@ -3,8 +3,11 @@ package com.andy.englishcoach.ui.quiz
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.andy.englishcoach.ad.DailyRewardQuotaManager
+import com.andy.englishcoach.ad.DailyRewardType
 import com.andy.englishcoach.data.model.ToeicTarget
 import com.andy.englishcoach.data.model.quiz.QuizAnswer
+import com.andy.englishcoach.data.model.quiz.QuizQuestion
 import com.andy.englishcoach.data.model.quiz.QuizResult
 import com.andy.englishcoach.data.model.quiz.QuizUiState
 import com.andy.englishcoach.data.repository.QuizRepository
@@ -26,17 +29,80 @@ class QuizViewModel(
     private val ttsManager: TtsManager? = null,
     private val settingsPreferences: com.andy.englishcoach.data.preference.SettingsPreferences? = null,
     private val entitlementProvider: com.andy.englishcoach.billing.PremiumEntitlementProvider = com.andy.englishcoach.billing.DefaultBillingRepository(),
-    private val preferences: com.andy.englishcoach.data.preference.DailyLearningPreferences? = null
+    private val preferences: com.andy.englishcoach.data.preference.DailyLearningPreferences? = null,
+    private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO,
+    private val quotaManagerProvider: (() -> DailyRewardQuotaManager)? = null,
+    private val studyStreakManager: com.andy.englishcoach.data.preference.StudyStreakManager? = null
 ) : ViewModel() {
+
 
     private val _uiState = MutableStateFlow(QuizUiState())
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
-    init {
-        startQuiz()
+    private var inMemoryQuizGrants: Int = 0
+
+    val rewardedQuizGrantsCount: Int
+        get() = preferences?.getDailyRewardedComboGrants(repository.getTodayDateString()) ?: inMemoryQuizGrants
+
+    fun canClaimRewardedQuiz(): Boolean {
+        if (entitlementProvider.isPremium) return false
+        val qm = quotaManagerProvider?.invoke()
+        if (qm != null && !qm.canClaimDailyReward(isPremium = entitlementProvider.isPremium)) {
+            return false
+        }
+        return rewardedQuizGrantsCount < 1
     }
 
-    fun startQuiz(target: ToeicTarget? = null) {
+    fun grantRewardedQuiz(autoRestartQuiz: Boolean = false, sessionId: String? = null): Boolean {
+        if (!canClaimRewardedQuiz()) return false
+        val qm = quotaManagerProvider?.invoke()
+        if (qm != null) {
+            return qm.claimDailyReward(
+                type = DailyRewardType.COMBO,
+                sessionId = sessionId,
+                isPremium = entitlementProvider.isPremium
+            ) {
+                applyRewardedQuizGrant(autoRestartQuiz)
+                true
+            }
+        }
+        applyRewardedQuizGrant(autoRestartQuiz)
+        return true
+    }
+
+    private fun applyRewardedQuizGrant(autoRestartQuiz: Boolean) {
+        val today = repository.getTodayDateString()
+        if (preferences != null) {
+            preferences.recordRewardedComboGrant(today)
+        } else {
+            inMemoryQuizGrants++
+        }
+        _uiState.update {
+            it.copy(
+                canClaimRewardedCombo = false,
+                hasClaimedRewardedCombo = true,
+                showComboUnlockedPrompt = true
+            )
+        }
+        if (autoRestartQuiz) {
+            startQuiz(forceRestart = true)
+        }
+    }
+
+    fun dismissComboUnlockedPrompt() {
+        _uiState.update { it.copy(showComboUnlockedPrompt = false) }
+    }
+
+    // Quiz is started explicitly when user navigates to Quiz screen
+    // (see QuizScreen DisposableEffect). Do NOT auto-start in init.
+
+    fun startQuiz(target: ToeicTarget? = null, forceRestart: Boolean = false) {
+        val current = _uiState.value
+        // If we already have an active, non-completed quiz session and not a forced restart,
+        // preserve existing questions, answers, and index (e.g., on Activity recreation / recomposition).
+        if (!forceRestart && current.questions.isNotEmpty() && !current.isSessionCompleted) {
+            return
+        }
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
             val selectedTarget = target ?: repository.getUserTargetLevel()
@@ -46,19 +112,57 @@ class QuizViewModel(
             val effectiveLimit = if (currentTarget == com.andy.englishcoach.billing.DailyTargetPolicy.UNLIMITED_TARGET) {
                 com.andy.englishcoach.data.repository.DailyLearningRepository.UNLIMITED_BATCH_SIZE
             } else {
-                currentTarget
+                currentTarget + (rewardedQuizGrantsCount * 5)
             }
 
             val today = repository.getTodayDateString()
             val practiceDate = preferences?.getDailyPracticeDate()
             val todayCompleted = if (practiceDate == today) (preferences?.getDailyPracticeCount() ?: 0) else 0
 
-            val questions = withContext(Dispatchers.IO) {
-                repository.generateQuizForSession(
-                    target = selectedTarget,
-                    totalTarget = effectiveLimit,
-                    offset = todayCompleted
-                )
+            val isAlreadyQuizCompleted = repository.isTodayQuizCompleted()
+            val hasClaimed = rewardedQuizGrantsCount > 0
+            val isExtraQuizDone = preferences?.isExtraQuizCompleted(today) ?: false
+            val isDailyLimitReached = !isPremium && todayCompleted >= effectiveLimit && (!hasClaimed || isExtraQuizDone)
+
+            if (isDailyLimitReached && !forceRestart) {
+                _uiState.update {
+                    it.copy(
+                        target = selectedTarget,
+                        questions = emptyList(),
+                        isLoading = false,
+                        isSessionCompleted = false,
+                        showPaywall = true,
+                        canClaimRewardedCombo = canClaimRewardedQuiz(),
+                        hasClaimedRewardedCombo = hasClaimed && !isExtraQuizDone
+                    )
+                }
+                return@launch
+            }
+
+            val (questions: List<QuizQuestion>, isExtra: Boolean) = if (isAlreadyQuizCompleted && hasClaimed) {
+                if (isExtraQuizDone) {
+                    Pair(emptyList<QuizQuestion>(), false)
+                } else {
+                    val extraQuestions = withContext(ioDispatcher) {
+                        repository.generateQuizForSession(
+                            target = selectedTarget,
+                            totalTarget = effectiveLimit,
+                            offset = 10,
+                            shuffleQuestions = true
+                        ).take(5)
+                    }
+                    Pair(extraQuestions, true)
+                }
+            } else {
+                val q = withContext(ioDispatcher) {
+                    repository.generateQuizForSession(
+                        target = selectedTarget,
+                        totalTarget = effectiveLimit,
+                        offset = todayCompleted,
+                        shuffleQuestions = true
+                    )
+                }
+                Pair(q, false)
             }
 
             _uiState.update {
@@ -71,12 +175,15 @@ class QuizViewModel(
                     answers = emptyList(),
                     isLoading = false,
                     isSessionCompleted = false,
-                    result = null
+                    result = null,
+                    canClaimRewardedCombo = canClaimRewardedQuiz(),
+                    hasClaimedRewardedCombo = hasClaimed && !isExtraQuizDone,
+                    isExtraSession = isExtra
                 )
             }
 
-            if (questions.isNotEmpty()) {
-                ttsManager?.speak(questions[0].word.word)
+            if (questions.isNotEmpty() && settingsPreferences?.isAutoSpeakEnabled() != false) {
+                ttsManager?.speakAutoQuiz(questions[0].word.word)
             }
         }
     }
@@ -116,7 +223,9 @@ class QuizViewModel(
                     isAnswered = false
                 )
             }
-            ttsManager?.speak(state.questions[nextIndex].word.word)
+            if (settingsPreferences?.isAutoSpeakEnabled() != false) {
+                ttsManager?.speakAutoQuiz(state.questions[nextIndex].word.word)
+            }
         } else {
             // Reached end of quiz: commit the session atomically
             val answers = state.answers
@@ -134,14 +243,26 @@ class QuizViewModel(
             )
 
             viewModelScope.launch {
-                withContext(Dispatchers.IO) {
+                val today = repository.getTodayDateString()
+                if (state.isExtraSession) {
+                    preferences?.setExtraQuizCompleted(today, true)
+                } else {
+                    withContext(ioDispatcher) {
+                        repository.markTodayQuizCompleted()
+                    }
+                }
+
+                withContext(ioDispatcher) {
                     repository.commitQuizSession(answers)
                 }
+                studyStreakManager?.recordStudyActivity()
 
                 _uiState.update {
                     it.copy(
                         isSessionCompleted = true,
-                        result = finalResult
+                        result = finalResult,
+                        canClaimRewardedCombo = canClaimRewardedQuiz(),
+                        hasClaimedRewardedCombo = (rewardedQuizGrantsCount > 0) && !state.isExtraSession && !(preferences?.isExtraQuizCompleted(today) ?: false)
                     )
                 }
             }
@@ -149,11 +270,29 @@ class QuizViewModel(
     }
 
     fun speakWord(text: String) {
-        ttsManager?.speak(text)
+        ttsManager?.speakManually(text)
     }
 
     fun speakSentence(text: String) {
-        ttsManager?.speak(text)
+        ttsManager?.speakManuallyExample(text)
+    }
+
+    fun authorizeQuiz() {
+        ttsManager?.authorizeQuiz()
+    }
+
+    fun revokeQuiz() {
+        ttsManager?.revokeQuiz()
+    }
+
+    fun stopPlayback() {
+        ttsManager?.stop()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        revokeQuiz()
+        stopPlayback()
     }
 
     class Factory(
@@ -161,11 +300,19 @@ class QuizViewModel(
         private val ttsManager: TtsManager? = null,
         private val settingsPreferences: com.andy.englishcoach.data.preference.SettingsPreferences? = null,
         private val entitlementProvider: com.andy.englishcoach.billing.PremiumEntitlementProvider = com.andy.englishcoach.billing.DefaultBillingRepository(),
-        private val preferences: com.andy.englishcoach.data.preference.DailyLearningPreferences? = null
+        private val preferences: com.andy.englishcoach.data.preference.DailyLearningPreferences? = null,
+        private val studyStreakManager: com.andy.englishcoach.data.preference.StudyStreakManager? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return QuizViewModel(repository, ttsManager, settingsPreferences, entitlementProvider, preferences) as T
+            return QuizViewModel(
+                repository = repository,
+                ttsManager = ttsManager,
+                settingsPreferences = settingsPreferences,
+                entitlementProvider = entitlementProvider,
+                preferences = preferences,
+                studyStreakManager = studyStreakManager
+            ) as T
         }
     }
 }

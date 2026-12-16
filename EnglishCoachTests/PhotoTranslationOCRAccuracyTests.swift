@@ -219,19 +219,25 @@ final class PhotoTranslationOCRAccuracyTests: XCTestCase {
         let origEF = sample.easinessFactor
         
         // Save to user collection
-        let saved = DatabaseManager.shared.saveUserWord(
+        guard let saved = DatabaseManager.shared.saveUserWord(
             word: sample.word,
             phonetic: sample.phonetic,
             translation: sample.translation,
             toeicWordId: sample.id,
             isToeicWord: true
-        )!
+        ) else {
+            XCTFail("儲存單字至個人收藏失敗: \(sample.word)")
+            return
+        }
         
         // Update SM-2 on user saved word
         _ = DatabaseManager.shared.updateUserSavedWordSM2(savedWordId: saved.id, isCorrect: true)
         
         // Re-query original TOEIC table
-        let reloaded = DatabaseManager.shared.getAllWords().first { $0.id == sample.id }!
+        guard let reloaded = DatabaseManager.shared.getAllWords().first(where: { $0.id == sample.id }) else {
+            XCTFail("重新載入原始單字失敗: \(sample.id)")
+            return
+        }
         XCTAssertEqual(reloaded.learned, origLearned, "words 表原始學習狀態不可被影響")
         XCTAssertEqual(reloaded.easinessFactor, origEF, "words 表原始 EF 不可被影響")
     }
@@ -1302,7 +1308,11 @@ final class PhotoTranslationOCRAccuracyTests: XCTestCase {
         let img = createTestImage(text: "今天的天氣真的很好。")
         
         let initialTask = Task { await vm.handlePhotoSelectedDirectly(img) }
-        try? await Task.sleep(nanoseconds: 20_000_000)
+        var attempts = 0
+        while vm.state != .translating && attempts < 50 {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+            attempts += 1
+        }
         
         // Swap during active translation
         vm.swapLanguagesAndRetranslate()
@@ -1310,7 +1320,11 @@ final class PhotoTranslationOCRAccuracyTests: XCTestCase {
         let swappedTarget = vm.selectedTargetLanguage
         
         _ = await initialTask.result
-        try? await Task.sleep(nanoseconds: 50_000_000)
+        var completedAttempts = 0
+        while vm.state != .completed && completedAttempts < 50 {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            completedAttempts += 1
+        }
         
         XCTAssertEqual(vm.selectedSourceLanguage, swappedSource)
         XCTAssertEqual(vm.selectedTargetLanguage, swappedTarget)

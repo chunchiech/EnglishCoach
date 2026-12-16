@@ -83,28 +83,33 @@ class PremiumBillingArchitectureTest {
         val entitlement = fakeBillingRepo.entitlement.value
         assertTrue(entitlement is PremiumEntitlement.Premium)
         assertEquals(PremiumProduct.ANNUAL, (entitlement as PremiumEntitlement.Premium).product)
-        assertEquals(7, entitlement.product.freeTrialDays)
+        assertEquals(0, entitlement.product.freeTrialDays)
     }
 
-    // Scenario 4: Fake purchase Lifetime 成功 -> PREMIUM
+    // Scenario 4: Lifetime direct purchase is rejected, but existing entitlement is supported
     @Test
     fun scenario04_fakePurchaseLifetime_grantsPremium() = runBlocking {
+        // Direct purchase of Lifetime is rejected as discontinued
         val result = fakeBillingRepo.purchase(PremiumProduct.LIFETIME)
+        assertTrue(result is BillingResult.Error)
+        assertEquals("終身方案已停止販售，請選擇月訂閱或年訂閱方案", (result as BillingResult.Error).message)
 
-        assertTrue(result is BillingResult.Success)
+        // However, existing lifetime entitlements maintain full PRO status
+        fakeBillingRepo.setEntitlementForTesting(PremiumEntitlement.Premium(PremiumProduct.LIFETIME))
         assertTrue(fakeBillingRepo.isPremium)
         val entitlement = fakeBillingRepo.entitlement.value
         assertTrue(entitlement is PremiumEntitlement.Premium)
         assertEquals(PremiumProduct.LIFETIME, (entitlement as PremiumEntitlement.Premium).product)
         assertTrue(entitlement.product.isOneTime)
         assertFalse(entitlement.product.isSubscription)
+        assertFalse(entitlement.product.isPurchasable)
     }
 
     // Scenario 5: Restore purchase 成功 -> 恢復 PREMIUM
     @Test
     fun scenario05_restorePurchase_restoresPremium() = runBlocking {
-        // First purchase lifetime
-        fakeBillingRepo.purchase(PremiumProduct.LIFETIME)
+        // First purchase annual
+        fakeBillingRepo.purchase(PremiumProduct.ANNUAL)
         assertTrue(fakeBillingRepo.isPremium)
 
         // Reset to Free to simulate fresh install or re-login
@@ -191,12 +196,12 @@ class PremiumBillingArchitectureTest {
         assertEquals(10, viewModel.uiState.value.dailyTarget)
     }
 
-    // Scenario 10: Premium 使用者可選 5 / 10 / 20 / 30 / 50 / 100 / Unlimited
+    // Scenario 10: Premium 使用者可選 5 / 10 / 20 / 30 / 50 / 100
     @Test
     fun scenario10_premiumUser_allDailyTargetsAllowed() = runBlocking {
         val policy = DailyTargetPolicy.forIsPremium(true)
 
-        val expected = listOf(5, 10, 20, 30, 50, 100, DailyTargetPolicy.UNLIMITED_TARGET)
+        val expected = listOf(5, 10, 20, 30, 50, 100)
         assertEquals(expected, policy.allowedTargets)
 
         for (target in expected) {
@@ -216,20 +221,23 @@ class PremiumBillingArchitectureTest {
         assertTrue(viewModel.selectDailyTarget(20))
         assertEquals(20, viewModel.uiState.value.dailyTarget)
 
-        assertTrue(viewModel.selectDailyTarget(DailyTargetPolicy.UNLIMITED_TARGET))
-        assertEquals(DailyTargetPolicy.UNLIMITED_TARGET, viewModel.uiState.value.dailyTarget)
+        assertTrue(viewModel.selectDailyTarget(100))
+        assertEquals(100, viewModel.uiState.value.dailyTarget)
+
+        // Deprecated UNLIMITED target safely coercing to 100
+        assertEquals(100, policy.coerceTarget(DailyTargetPolicy.UNLIMITED_TARGET))
     }
 
-    // Scenario 11: Free 使用者複習額度用盡 -> Review Quiz Gated (導向 Paywall)
+    // Scenario 11: Free 使用者在智慧複習中心完全免費（不導向 Paywall）
     @Test
     fun scenario11_freeUserQuotaExhausted_isGated() {
         val freePolicy = ReviewQuizGatingPolicy.forIsPremium(false)
 
-        // Quota exhausted (0 remaining): cannot start review quiz, must show paywall
-        assertFalse(freePolicy.canStartReviewQuiz(remainingQuota = 0, reviewWordCount = 10))
-        assertTrue(freePolicy.shouldShowPaywallOnReviewQuiz(remainingQuota = 0, reviewWordCount = 10))
+        // Review Center is completely free for all users: can start review quiz as long as words exist, never shows paywall
+        assertTrue(freePolicy.canStartReviewQuiz(remainingQuota = 0, reviewWordCount = 10))
+        assertFalse(freePolicy.shouldShowPaywallOnReviewQuiz(remainingQuota = 0, reviewWordCount = 10))
 
-        // Quota remaining (5): can start review quiz, no paywall
+        // Quota remaining: can start review quiz, no paywall
         assertTrue(freePolicy.canStartReviewQuiz(remainingQuota = 5, reviewWordCount = 10))
         assertFalse(freePolicy.shouldShowPaywallOnReviewQuiz(remainingQuota = 5, reviewWordCount = 10))
 
@@ -261,19 +269,25 @@ class PremiumBillingArchitectureTest {
         assertFalse(PremiumProduct.MONTHLY.isOneTime)
         assertEquals("NT$90", PremiumProduct.MONTHLY.displayPrice)
 
-        // Annual
+        // Annual (free trial removed)
         assertEquals(PremiumProductType.SUBSCRIPTION, PremiumProduct.ANNUAL.type)
         assertTrue(PremiumProduct.ANNUAL.isSubscription)
         assertFalse(PremiumProduct.ANNUAL.isOneTime)
         assertEquals("NT$690", PremiumProduct.ANNUAL.displayPrice)
-        assertEquals(7, PremiumProduct.ANNUAL.freeTrialDays)
+        assertEquals(0, PremiumProduct.ANNUAL.freeTrialDays)
 
-        // Lifetime
+        // Lifetime (discontinued for new purchases, preserved for historical entitlement compatibility)
         assertEquals(PremiumProductType.ONE_TIME, PremiumProduct.LIFETIME.type)
         assertFalse(PremiumProduct.LIFETIME.isSubscription)
         assertTrue(PremiumProduct.LIFETIME.isOneTime)
+        assertFalse(PremiumProduct.LIFETIME.isPurchasable)
         assertEquals("NT$1,290", PremiumProduct.LIFETIME.displayPrice)
         assertEquals(0, PremiumProduct.LIFETIME.freeTrialDays)
+
+        // Purchasable list must only contain Monthly and Annual
+        assertEquals(listOf(PremiumProduct.MONTHLY, PremiumProduct.ANNUAL), PremiumProduct.purchasableProducts)
+        assertTrue(PremiumProduct.MONTHLY.isPurchasable)
+        assertTrue(PremiumProduct.ANNUAL.isPurchasable)
     }
 
     // Scenario 14: App 重開時（模擬）可透過 repository 恢復已持有權限

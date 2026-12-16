@@ -1,6 +1,7 @@
 package com.andy.englishcoach.data.repository
 
 import com.andy.englishcoach.data.database.EnglishCoachDatabase
+import com.andy.englishcoach.data.database.entity.QuizSessionEntity
 import com.andy.englishcoach.data.database.entity.VocabularyEntity
 import com.andy.englishcoach.data.database.entity.WordProgressEntity
 import com.andy.englishcoach.data.model.ToeicTarget
@@ -209,17 +210,47 @@ class ReviewRepository(
      * Atomically commits the completed Review Quiz session to Room within a database transaction.
      * Session safety rule:
      * - Only called when the full quiz session completes.
+     * - Prevents duplicate session commits via idempotency check on sessionId / sub-session IDs.
      * - Correct answer (q=4): correctCount + 1, wrongCount = max(0, wrongCount - 1), updates SM-2.
      * - Wrong answer (q=1): wrongCount + 1, updates SM-2.
+     * - Multi-level isolation: If review words span multiple TOEIC levels, answers are split by level
+     *   into distinct sub-sessions (${resolvedSessionId}_$level) within the same transaction to prevent
+     *   cross-level accuracy pollution.
+     * - Persists immutable QuizSessionEntity into quiz_sessions table for official quiz history.
      * - Records practice quota.
      */
-    fun commitReviewQuizSession(answers: List<QuizAnswer>): Boolean {
+    fun commitReviewQuizSession(
+        answers: List<QuizAnswer>,
+        sessionId: String? = null,
+        defaultLevel: ToeicTarget? = null,
+        consumeDailyQuota: Boolean = false
+    ): Boolean {
         if (answers.isEmpty()) return false
 
         val today = getTodayDateString()
         val reviewDate = LocalDate.parse(today)
+        val resolvedSessionId = sessionId ?: "review_quiz_${today}_${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}"
+        val fallbackLevel = defaultLevel?.rawLevel ?: getUserTargetLevel().rawLevel
+
+        // Group answers by TOEIC level for level isolation
+        val answersByLevel = answers.groupBy {
+            it.word.level.trim().ifEmpty { fallbackLevel }
+        }
 
         database.runInTransaction {
+            // Prevent duplicate commit of the same session or sub-sessions
+            val isAlreadyCommitted = if (answersByLevel.size <= 1) {
+                database.quizSessionDao().getSessionById(resolvedSessionId) != null
+            } else {
+                database.quizSessionDao().getSessionById(resolvedSessionId) != null ||
+                    answersByLevel.keys.any { lvl ->
+                        database.quizSessionDao().getSessionById("${resolvedSessionId}_$lvl") != null
+                    }
+            }
+            if (isAlreadyCommitted) {
+                return@runInTransaction
+            }
+
             for (answer in answers) {
                 val wordText = answer.word.word
                 val existing = database.wordProgressDao().getProgress(wordText)
@@ -264,7 +295,45 @@ class ReviewRepository(
                 database.wordProgressDao().insertOrUpdate(updatedEntity)
             }
 
-            preferences.recordPracticeQuestions(today, answers.size)
+            // Persist QuizSessionEntity per level
+            if (answersByLevel.size <= 1) {
+                val levelKey = answersByLevel.keys.firstOrNull() ?: fallbackLevel
+                val correctCount = answers.count { it.isCorrect }
+                val wrongCount = answers.size - correctCount
+                val sessionEntity = QuizSessionEntity(
+                    id = resolvedSessionId,
+                    quizType = QuizSessionEntity.TYPE_REVIEW_QUIZ,
+                    timestampMs = System.currentTimeMillis(),
+                    date = today,
+                    correctCount = correctCount,
+                    wrongCount = wrongCount,
+                    totalCount = answers.size,
+                    levelId = levelKey
+                )
+                database.quizSessionDao().insert(sessionEntity)
+            } else {
+                for ((levelKey, levelAnswers) in answersByLevel) {
+                    val lvlCorrect = levelAnswers.count { it.isCorrect }
+                    val lvlWrong = levelAnswers.size - lvlCorrect
+                    val subSession = QuizSessionEntity(
+                        id = "${resolvedSessionId}_$levelKey",
+                        quizType = QuizSessionEntity.TYPE_REVIEW_QUIZ,
+                        timestampMs = System.currentTimeMillis(),
+                        date = today,
+                        correctCount = lvlCorrect,
+                        wrongCount = lvlWrong,
+                        totalCount = levelAnswers.size,
+                        levelId = levelKey
+                    )
+                    database.quizSessionDao().insert(subSession)
+                }
+            }
+
+            // Review Center is completely free and must NOT consume Daily Learning / Daily Quiz quota
+            // (matches iOS ReviewView.swift & ReviewQuizGatingPolicy).
+            if (consumeDailyQuota) {
+                preferences.recordPracticeQuestions(today, answers.size)
+            }
         }
 
         return true

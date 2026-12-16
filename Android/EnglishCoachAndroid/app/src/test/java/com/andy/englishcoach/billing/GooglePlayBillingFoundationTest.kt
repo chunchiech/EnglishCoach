@@ -181,8 +181,8 @@ class GooglePlayBillingFoundationTest {
         assertNotNull(productInfo)
         productInfo?.let {
             assertEquals(PremiumProduct.ANNUAL, it.product)
-            assertTrue(it.hasFreeTrial)
-            assertEquals(7, it.freeTrialDays)
+            assertFalse(it.hasFreeTrial)
+            assertEquals(0, it.freeTrialDays)
             assertEquals("token_annual_trial_7d_verified", it.offerToken)
             assertEquals("NT$990", it.displayPrice)
             assertEquals("TWD", it.currencyCode)
@@ -449,15 +449,16 @@ class GooglePlayBillingFoundationTest {
         assertEquals(PremiumEntitlement.Free, repo.entitlement.value)
 
         // Verify for user with Premium entitlement: catalog loading does not downgrade or reset them
-        repo.setEntitlementForTesting(PremiumEntitlement.Premium(PremiumProduct.LIFETIME))
+        val premiumLifetime = PremiumEntitlement.Premium(PremiumProduct.LIFETIME)
+        repo.setEntitlementForTesting(premiumLifetime)
         assertEquals(
-            PremiumEntitlement.Premium(PremiumProduct.LIFETIME),
+            premiumLifetime,
             repo.entitlement.value
         )
 
         repo.setCatalogStateForTesting(BillingProductCatalog.Loading)
         assertEquals(
-            PremiumEntitlement.Premium(PremiumProduct.LIFETIME),
+            premiumLifetime,
             repo.entitlement.value
         )
 
@@ -465,7 +466,7 @@ class GooglePlayBillingFoundationTest {
             BillingProductCatalog.Error(BillingError.NETWORK_ERROR, "Network fail")
         )
         assertEquals(
-            PremiumEntitlement.Premium(PremiumProduct.LIFETIME),
+            premiumLifetime,
             repo.entitlement.value
         )
     }

@@ -376,4 +376,37 @@ class QuizRepositoryTest {
         assertEquals(0, v4.repetitionCount)
         assertEquals("2026-09-22", v4.nextReviewDate)
     }
+
+    @Test
+    fun testFlashcardThenFirstQuizSchedulesDay1NotDay6() {
+        val wordText = "abandon"
+        val word = db.vocabularyDao().getWordByWord(wordText)!!.toWord()
+
+        // Step 1: User views flashcard during Daily Learning (writes learned=1, rep=1, interval=1)
+        learningRepo.markWordAsLearned(wordText)
+        val afterFlashcard = db.wordProgressDao().getProgress(wordText)!!
+        assertEquals(1, afterFlashcard.repetitionCount)
+        assertEquals(1, afterFlashcard.intervalDays)
+
+        // Step 2: User immediately completes Daily Quiz and answers correctly
+        val answer = QuizAnswer(0, word, word.translation, isCorrect = true)
+        quizRepo.commitQuizSession(listOf(answer))
+
+        val afterFirstQuiz = db.wordProgressDao().getProgress(wordText)!!
+        assertEquals("First quiz after flashcard must schedule Day-1 review, not jump to Day-6", 1, afterFirstQuiz.intervalDays)
+        assertEquals(1, afterFirstQuiz.repetitionCount)
+        assertEquals(1, afterFirstQuiz.correctCount)
+        assertEquals("2026-09-22", afterFirstQuiz.nextReviewDate)
+    }
+
+    @Test
+    fun testShuffleQuestionsChangesOrderWhenEnabled() {
+        val ordered = quizRepo.generateQuiz(ToeicTarget.BASIC, limit = 10, randomSeed = 42L, shuffleQuestions = false)
+        val shuffled = quizRepo.generateQuiz(ToeicTarget.BASIC, limit = 10, randomSeed = 42L, shuffleQuestions = true)
+        assertEquals(ordered.map { it.word.word }.toSet(), shuffled.map { it.word.word }.toSet())
+        assertTrue(
+            "Shuffled quiz questions should differ in order from flashcard order",
+            ordered.map { it.word.word } != shuffled.map { it.word.word }
+        )
+    }
 }

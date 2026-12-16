@@ -245,3 +245,31 @@ public struct PhotoTranslationHistoryItem: Identifiable, Codable, Hashable {
         self.createdAt = createdAt
     }
 }
+
+// MARK: - Vocabulary Example Sentence Model (Phase 14)
+
+public struct VocabularyExample: Identifiable, Codable, Equatable, Hashable {
+    public let id: Int
+    public let wordId: Int
+    public let englishSentence: String
+    public let chineseTranslation: String
+    public let difficultyLevel: Int
+    public let category: String
+    
+    public init(
+        id: Int = 0,
+        wordId: Int,
+        englishSentence: String,
+        chineseTranslation: String,
+        difficultyLevel: Int = 1,
+        category: String = "general"
+    ) {
+        self.id = id
+        self.wordId = wordId
+        self.englishSentence = englishSentence
+        self.chineseTranslation = chineseTranslation
+        self.difficultyLevel = difficultyLevel
+        self.category = category
+    }
+}
+

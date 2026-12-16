@@ -12,6 +12,8 @@ public class DatabaseManager {
         cleanupExtWordsIfNeeded()
         seedWordsIfNeeded()
         importToeicIfNeeded()
+        migrateVocabularyExamplesIfNeeded()
+        migrateContentVersionSchemaIfNeeded()
     }
     
     deinit {
@@ -31,6 +33,8 @@ public class DatabaseManager {
         
         if sqlite3_open(dbURL.path, &db) != SQLITE_OK {
             print("Error opening database")
+        } else {
+            sqlite3_busy_timeout(db, 5000)
         }
     }
     
@@ -86,6 +90,41 @@ public class DatabaseManager {
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_photo_trans_created_at ON photo_translation_history(created_at);
+
+        CREATE TABLE IF NOT EXISTS vocabulary_examples(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            word_id INTEGER NOT NULL,
+            english_sentence TEXT NOT NULL,
+            chinese_translation TEXT NOT NULL,
+            difficulty_level INTEGER DEFAULT 1,
+            category TEXT DEFAULT 'general',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(word_id, english_sentence)
+        );
+        CREATE INDEX IF NOT EXISTS idx_vocab_examples_word_id ON vocabulary_examples(word_id);
+
+        CREATE TABLE IF NOT EXISTS content_versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            version_code TEXT NOT NULL UNIQUE,
+            version_name TEXT NOT NULL,
+            release_date TEXT NOT NULL,
+            notes TEXT DEFAULT '',
+            is_current INTEGER DEFAULT 1,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS toeic_content_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            content_id TEXT NOT NULL UNIQUE,
+            content_category TEXT NOT NULL,
+            content_version TEXT NOT NULL DEFAULT '2026.12',
+            release_date TEXT NOT NULL DEFAULT '2026-12-01',
+            access_level TEXT NOT NULL DEFAULT 'free',
+            is_new INTEGER DEFAULT 0,
+            title TEXT NOT NULL,
+            metadata_json TEXT DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_toeic_content_cat_ver ON toeic_content_items(content_category, content_version);
         """
         
         var errMsg: UnsafeMutablePointer<Int8>? = nil
@@ -462,6 +501,10 @@ public class DatabaseManager {
     
     public func getAllWords() -> [Word] {
         return fetchWords(query: "SELECT \(SELECT_FIELDS) FROM words ORDER BY word ASC;")
+    }
+    
+    public func getWord(byId id: Int) -> Word? {
+        return fetchWords(query: "SELECT \(SELECT_FIELDS) FROM words WHERE id = ?;", bindings: [String(id)]).first
     }
     
     @MainActor
@@ -876,7 +919,8 @@ public class DatabaseManager {
         if sqlite3_prepare_v2(db, selectQuery, -1, &statement, nil) == SQLITE_OK {
             sqlite3_bind_int(statement, 1, Int32(wordId))
             if sqlite3_step(statement) == SQLITE_ROW {
-                ef = sqlite3_column_double(statement, 0)
+                let col0 = sqlite3_column_double(statement, 0)
+                ef = col0 > 0 && col0.isFinite ? col0 : 2.5
                 interval = Int(sqlite3_column_int(statement, 1))
                 repCount = Int(sqlite3_column_int(statement, 2))
             }
@@ -894,12 +938,13 @@ public class DatabaseManager {
             interval = 1
         } else {
             // Correct answer calculates interval
-            if repCount == 0 {
+            if repCount <= 0 {
                 interval = 1
             } else if repCount == 1 {
                 interval = 6
             } else {
-                interval = Int(round(Double(interval) * ef))
+                let rawInterval = Double(max(1, interval)) * ef
+                interval = rawInterval.isFinite ? Int(round(rawInterval)) : 6
             }
             repCount += 1
         }
@@ -912,7 +957,12 @@ public class DatabaseManager {
             ef = 1.3
         }
         
-        let nextDate = calculateNextReviewDate(afterDays: interval)
+        // Ensure interval is bounded: min 1 day, max 36,500 days (~100 years)
+        // to prevent integer and calendar date calculation overflow
+        let safeInterval = max(1, min(interval, 36500))
+        let safeRepCount = max(0, min(repCount, 10000))
+        
+        let nextDate = calculateNextReviewDate(afterDays: safeInterval)
         
         let updateQuery = """
         UPDATE words SET 
@@ -922,26 +972,41 @@ public class DatabaseManager {
             next_review_date = ? 
         WHERE id = ?;
         """
-        if sqlite3_prepare_v2(db, updateQuery, -1, &statement, nil) == SQLITE_OK {
+        var updateStatement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, updateQuery, -1, &updateStatement, nil) == SQLITE_OK {
             let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-            sqlite3_bind_double(statement, 1, ef)
-            sqlite3_bind_int(statement, 2, Int32(interval))
-            sqlite3_bind_int(statement, 3, Int32(repCount))
-            sqlite3_bind_text(statement, 4, nextDate, -1, SQLITE_TRANSIENT)
-            sqlite3_bind_int(statement, 5, Int32(wordId))
+            sqlite3_bind_double(updateStatement, 1, ef)
+            sqlite3_bind_int(updateStatement, 2, Int32(clamping: safeInterval))
+            sqlite3_bind_int(updateStatement, 3, Int32(clamping: safeRepCount))
+            sqlite3_bind_text(updateStatement, 4, nextDate, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_int(updateStatement, 5, Int32(wordId))
             
-            if sqlite3_step(statement) != SQLITE_DONE {
+            if sqlite3_step(updateStatement) != SQLITE_DONE {
                 print("Failed to update SM-2 status for word \(wordId)")
             }
         }
-        sqlite3_finalize(statement)
+        sqlite3_finalize(updateStatement)
+    }
+    
+    public func resetWordSM2ForTesting(wordId: Int) {
+        let query = "UPDATE words SET easiness_factor = 2.5, interval_days = 0, repetition_count = 0, next_review_date = NULL WHERE id = ?;"
+        var stmt: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, query, -1, &stmt, nil) == SQLITE_OK {
+            sqlite3_bind_int(stmt, 1, Int32(wordId))
+            _ = sqlite3_step(stmt)
+        }
+        sqlite3_finalize(stmt)
     }
     
     private func calculateNextReviewDate(afterDays days: Int) -> String {
+        let safeDays = max(1, min(days, 36500))
         let calendar = Calendar.current
         let today = Date()
-        guard let futureDate = calendar.date(byAdding: .day, value: days, to: today) else {
-            return getTodayDateString()
+        guard let futureDate = calendar.date(byAdding: .day, value: safeDays, to: today) else {
+            let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyy-MM-dd"
+            return formatter.string(from: tomorrow)
         }
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
@@ -1460,7 +1525,14 @@ public class DatabaseManager {
             word, phonetic, translation, source_sentence, source_translation, 
             toeic_word_id, is_toeic_word, easiness_factor, interval_days, 
             repetition_count, next_review_date, correct_count, wrong_count, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 2.5, 0, 0, ?, 0, 0, ?);
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 2.5, 0, 0, ?, 0, 0, ?)
+        ON CONFLICT(word) DO UPDATE SET
+            phonetic = excluded.phonetic,
+            translation = excluded.translation,
+            source_sentence = excluded.source_sentence,
+            source_translation = excluded.source_translation,
+            toeic_word_id = excluded.toeic_word_id,
+            is_toeic_word = excluded.is_toeic_word;
         """
         
         if sqlite3_prepare_v2(db, insertQuery, -1, &statement, nil) == SQLITE_OK {
@@ -1480,8 +1552,19 @@ public class DatabaseManager {
             sqlite3_bind_text(statement, 9, nowString, -1, SQLITE_TRANSIENT)
             
             if sqlite3_step(statement) == SQLITE_DONE {
-                let lastId = Int(sqlite3_last_insert_rowid(db))
+                var lastId = Int(sqlite3_last_insert_rowid(db))
                 sqlite3_finalize(statement)
+                if lastId <= 0 {
+                    let fetchQuery = "SELECT id FROM user_saved_words WHERE LOWER(word) = LOWER(?);"
+                    var idStmt: OpaquePointer? = nil
+                    if sqlite3_prepare_v2(db, fetchQuery, -1, &idStmt, nil) == SQLITE_OK {
+                        sqlite3_bind_text(idStmt, 1, trimmedWord, -1, SQLITE_TRANSIENT)
+                        if sqlite3_step(idStmt) == SQLITE_ROW {
+                            lastId = Int(sqlite3_column_int(idStmt, 0))
+                        }
+                    }
+                    sqlite3_finalize(idStmt)
+                }
                 return UserSavedWord(
                     id: lastId,
                     word: trimmedWord,
@@ -1620,16 +1703,17 @@ public class DatabaseManager {
         var repCount = 0
         
         let selectQuery = "SELECT easiness_factor, interval_days, repetition_count FROM user_saved_words WHERE id = ?;"
-        var statement: OpaquePointer? = nil
-        if sqlite3_prepare_v2(db, selectQuery, -1, &statement, nil) == SQLITE_OK {
-            sqlite3_bind_int(statement, 1, Int32(savedWordId))
-            if sqlite3_step(statement) == SQLITE_ROW {
-                ef = sqlite3_column_double(statement, 0)
-                interval = Int(sqlite3_column_int(statement, 1))
-                repCount = Int(sqlite3_column_int(statement, 2))
+        var selectStatement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, selectQuery, -1, &selectStatement, nil) == SQLITE_OK {
+            sqlite3_bind_int(selectStatement, 1, Int32(savedWordId))
+            if sqlite3_step(selectStatement) == SQLITE_ROW {
+                let col0 = sqlite3_column_double(selectStatement, 0)
+                ef = col0 > 0 && col0.isFinite ? col0 : 2.5
+                interval = Int(sqlite3_column_int(selectStatement, 1))
+                repCount = Int(sqlite3_column_int(selectStatement, 2))
             }
         }
-        sqlite3_finalize(statement)
+        sqlite3_finalize(selectStatement)
         
         // Exact SM-2 algorithm matching standard:
         let q = isCorrect ? 4 : 1
@@ -1637,12 +1721,13 @@ public class DatabaseManager {
             repCount = 0
             interval = 1
         } else {
-            if repCount == 0 {
+            if repCount <= 0 {
                 interval = 1
             } else if repCount == 1 {
                 interval = 6
             } else {
-                interval = Int(round(Double(interval) * ef))
+                let rawInterval = Double(max(1, interval)) * ef
+                interval = rawInterval.isFinite ? Int(round(rawInterval)) : 6
             }
             repCount += 1
         }
@@ -1653,7 +1738,9 @@ public class DatabaseManager {
             ef = 1.3
         }
         
-        let nextDate = calculateNextReviewDate(afterDays: interval)
+        let safeInterval = max(1, min(interval, 36500))
+        let safeRepCount = max(0, min(repCount, 10000))
+        let nextDate = calculateNextReviewDate(afterDays: safeInterval)
         
         let updateQuery = """
         UPDATE user_saved_words SET 
@@ -1665,33 +1752,35 @@ public class DatabaseManager {
             wrong_count = wrong_count + ?
         WHERE id = ?;
         """
-        if sqlite3_prepare_v2(db, updateQuery, -1, &statement, nil) == SQLITE_OK {
+        var updateStatement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, updateQuery, -1, &updateStatement, nil) == SQLITE_OK {
             let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-            sqlite3_bind_double(statement, 1, ef)
-            sqlite3_bind_int(statement, 2, Int32(interval))
-            sqlite3_bind_int(statement, 3, Int32(repCount))
-            sqlite3_bind_text(statement, 4, nextDate, -1, SQLITE_TRANSIENT)
-            sqlite3_bind_int(statement, 5, isCorrect ? 1 : 0)
-            sqlite3_bind_int(statement, 6, isCorrect ? 0 : 1)
-            sqlite3_bind_int(statement, 7, Int32(savedWordId))
+            sqlite3_bind_double(updateStatement, 1, ef)
+            sqlite3_bind_int(updateStatement, 2, Int32(clamping: safeInterval))
+            sqlite3_bind_int(updateStatement, 3, Int32(clamping: safeRepCount))
+            sqlite3_bind_text(updateStatement, 4, nextDate, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_int(updateStatement, 5, isCorrect ? 1 : 0)
+            sqlite3_bind_int(updateStatement, 6, isCorrect ? 0 : 1)
+            sqlite3_bind_int(updateStatement, 7, Int32(savedWordId))
             
-            if sqlite3_step(statement) != SQLITE_DONE {
+            if sqlite3_step(updateStatement) != SQLITE_DONE {
                 print("Failed to update SM-2 for user saved word \(savedWordId)")
             }
         }
-        sqlite3_finalize(statement)
+        sqlite3_finalize(updateStatement)
         
         // Return updated word
         let fetchQuery = "SELECT id, word, phonetic, translation, source_sentence, source_translation, toeic_word_id, is_toeic_word, easiness_factor, interval_days, repetition_count, next_review_date, correct_count, wrong_count, created_at FROM user_saved_words WHERE id = ?;"
-        if sqlite3_prepare_v2(db, fetchQuery, -1, &statement, nil) == SQLITE_OK {
-            sqlite3_bind_int(statement, 1, Int32(savedWordId))
-            if sqlite3_step(statement) == SQLITE_ROW {
-                let updated = parseUserSavedWord(statement: statement!)
-                sqlite3_finalize(statement)
+        var fetchStatement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, fetchQuery, -1, &fetchStatement, nil) == SQLITE_OK {
+            sqlite3_bind_int(fetchStatement, 1, Int32(savedWordId))
+            if sqlite3_step(fetchStatement) == SQLITE_ROW {
+                let updated = parseUserSavedWord(statement: fetchStatement!)
+                sqlite3_finalize(fetchStatement)
                 return updated
             }
         }
-        sqlite3_finalize(statement)
+        sqlite3_finalize(fetchStatement)
         return nil
     }
     
@@ -1815,4 +1904,256 @@ public class DatabaseManager {
             createdAt: createdAt
         )
     }
+    
+    // MARK: - Phase 14: Vocabulary Examples & Search Integration
+    
+    public func migrateVocabularyExamplesIfNeeded() {
+        let createTable = """
+        CREATE TABLE IF NOT EXISTS vocabulary_examples(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            word_id INTEGER NOT NULL,
+            english_sentence TEXT NOT NULL,
+            chinese_translation TEXT NOT NULL,
+            difficulty_level INTEGER DEFAULT 1,
+            category TEXT DEFAULT 'general',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(word_id, english_sentence)
+        );
+        CREATE INDEX IF NOT EXISTS idx_vocab_examples_word_id ON vocabulary_examples(word_id);
+
+        CREATE TABLE IF NOT EXISTS content_versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            version_code TEXT NOT NULL UNIQUE,
+            version_name TEXT NOT NULL,
+            release_date TEXT NOT NULL,
+            notes TEXT DEFAULT '',
+            is_current INTEGER DEFAULT 1,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS toeic_content_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            content_id TEXT NOT NULL UNIQUE,
+            content_category TEXT NOT NULL,
+            content_version TEXT NOT NULL DEFAULT '2026.12',
+            release_date TEXT NOT NULL DEFAULT '2026-12-01',
+            access_level TEXT NOT NULL DEFAULT 'free',
+            is_new INTEGER DEFAULT 0,
+            title TEXT NOT NULL,
+            metadata_json TEXT DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_toeic_content_cat_ver ON toeic_content_items(content_category, content_version);
+        """
+        _ = sqlite3_exec(db, createTable, nil, nil, nil)
+        
+        let populateQuery = """
+        INSERT OR IGNORE INTO vocabulary_examples (word_id, english_sentence, chinese_translation, difficulty_level, category)
+        SELECT id, example, example_translation, difficulty, topic 
+        FROM words 
+        WHERE example IS NOT NULL AND TRIM(example) != '';
+        """
+        _ = sqlite3_exec(db, populateQuery, nil, nil, nil)
+    }
+    
+    public func getExamples(forWordId wordId: Int) -> [VocabularyExample] {
+        var list: [VocabularyExample] = []
+        let query = "SELECT id, word_id, english_sentence, chinese_translation, difficulty_level, category FROM vocabulary_examples WHERE word_id = ? ORDER BY id ASC;"
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            sqlite3_bind_int(statement, 1, Int32(wordId))
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let id = Int(sqlite3_column_int(statement, 0))
+                let wId = Int(sqlite3_column_int(statement, 1))
+                let sentence = sqlite3_column_text(statement, 2).flatMap { String(cString: $0) } ?? ""
+                let translation = sqlite3_column_text(statement, 3).flatMap { String(cString: $0) } ?? ""
+                let difficulty = Int(sqlite3_column_int(statement, 4))
+                let category = sqlite3_column_text(statement, 5).flatMap { String(cString: $0) } ?? "general"
+                
+                list.append(VocabularyExample(
+                    id: id,
+                    wordId: wId,
+                    englishSentence: sentence,
+                    chineseTranslation: translation,
+                    difficultyLevel: difficulty,
+                    category: category
+                ))
+            }
+        }
+        sqlite3_finalize(statement)
+        return list
+    }
+    
+    public func getExample(forWord word: String) -> VocabularyExample? {
+        guard let found = findWord(byText: word) else { return nil }
+        if let firstExample = getExamples(forWordId: found.id).first {
+            return firstExample
+        }
+        if !found.example.isEmpty {
+            return VocabularyExample(
+                id: found.id,
+                wordId: found.id,
+                englishSentence: found.example,
+                chineseTranslation: found.exampleTranslation,
+                difficultyLevel: found.difficulty,
+                category: found.topic
+            )
+        }
+        return nil
+    }
+    
+    @discardableResult
+    public func insertExample(
+        wordId: Int,
+        englishSentence: String,
+        chineseTranslation: String,
+        difficultyLevel: Int = 1,
+        category: String = "general"
+    ) -> Bool {
+        let insertQuery = """
+        INSERT OR IGNORE INTO vocabulary_examples (word_id, english_sentence, chinese_translation, difficulty_level, category)
+        VALUES (?, ?, ?, ?, ?);
+        """
+        var statement: OpaquePointer? = nil
+        var success = false
+        if sqlite3_prepare_v2(db, insertQuery, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_int(statement, 1, Int32(wordId))
+            sqlite3_bind_text(statement, 2, englishSentence, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 3, chineseTranslation, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_int(statement, 4, Int32(difficultyLevel))
+            sqlite3_bind_text(statement, 5, category, -1, SQLITE_TRANSIENT)
+            
+            if sqlite3_step(statement) == SQLITE_DONE {
+                success = true
+            }
+        }
+        sqlite3_finalize(statement)
+        return success
+    }
+    
+    public func findWord(byText text: String) -> Word? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !trimmed.isEmpty else { return nil }
+        return fetchWords(query: "SELECT \(SELECT_FIELDS) FROM words WHERE LOWER(word) = ? LIMIT 1;", bindings: [trimmed]).first
+    }
+    
+    // MARK: - Phase 15: Content Version Schema Migration
+    
+    public func migrateContentVersionSchemaIfNeeded() {
+        // Register current version into content_versions
+        let insertVersionQuery = """
+        INSERT OR IGNORE INTO content_versions (version_code, version_name, release_date, notes, is_current)
+        VALUES ('2026.12', '2026 年 12 月版本', '2026-12-01', 'Initial December 2026 release with 3600 vocabulary, Part 1~4 listening, Part 5~7 reading, and example sentences.', 1);
+        """
+        sqlite3_exec(db, insertVersionQuery, nil, nil, nil)
+        
+        // Seed base content catalog items (all is_new = 0 to prevent bogus NEW labels)
+        let defaultItems: [(id: String, title: String, category: String, accessLevel: String)] = [
+            ("vocab_3600_bank", "3,600 核心商務多益單字", "vocabulary", "free"),
+            ("listening_part1_4", "TOEIC 聽力 Part 1~4 精選教材", "listening", "free"),
+            ("reading_part5_7_100", "TOEIC 閱讀 100 題擬真測驗", "reading", "share_unlocked"),
+            ("vocab_examples_pool", "TOEIC 單字商務情境例句庫", "example", "free")
+        ]
+        
+        for item in defaultItems {
+            insertContentItem(
+                contentId: item.id,
+                title: item.title,
+                category: item.category,
+                version: "2026.12",
+                releaseDate: "2026-12-01",
+                accessLevel: item.accessLevel,
+                isNew: false
+            )
+        }
+    }
+    
+    public func getCurrentContentVersion() -> (code: String, name: String, releaseDate: String) {
+        let query = "SELECT version_code, version_name, release_date FROM content_versions WHERE is_current = 1 LIMIT 1;"
+        var statement: OpaquePointer? = nil
+        var result = (code: "2026.12", name: "2026 年 12 月版本", releaseDate: "2026-12-01")
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            if sqlite3_step(statement) == SQLITE_ROW {
+                if let cCode = sqlite3_column_text(statement, 0),
+                   let cName = sqlite3_column_text(statement, 1),
+                   let cDate = sqlite3_column_text(statement, 2) {
+                    result = (String(cString: cCode), String(cString: cName), String(cString: cDate))
+                }
+            }
+        }
+        sqlite3_finalize(statement)
+        return result
+    }
+    
+    public func getContentItems(category: String? = nil) -> [TOEICContentItem] {
+        var query = "SELECT content_id, title, content_category, content_version, release_date, access_level, is_new FROM toeic_content_items"
+        if let cat = category, !cat.isEmpty {
+            query += " WHERE content_category = '\(cat)'"
+        }
+        query += " ORDER BY id ASC;"
+        
+        var list: [TOEICContentItem] = []
+        var statement: OpaquePointer? = nil
+        if sqlite3_prepare_v2(db, query, -1, &statement, nil) == SQLITE_OK {
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let id = sqlite3_column_text(statement, 0).flatMap { String(cString: $0) } ?? ""
+                let title = sqlite3_column_text(statement, 1).flatMap { String(cString: $0) } ?? ""
+                let catRaw = sqlite3_column_text(statement, 2).flatMap { String(cString: $0) } ?? "vocabulary"
+                let ver = sqlite3_column_text(statement, 3).flatMap { String(cString: $0) } ?? "2026.12"
+                let date = sqlite3_column_text(statement, 4).flatMap { String(cString: $0) } ?? "2026-12-01"
+                let accRaw = sqlite3_column_text(statement, 5).flatMap { String(cString: $0) } ?? "free"
+                let isNew = sqlite3_column_int(statement, 6) != 0
+                
+                let cat = TOEICContentVersionManager.ContentCategory(rawValue: catRaw) ?? .vocabulary
+                let acc = TOEICContentVersionManager.ContentAccessLevel(rawValue: accRaw) ?? .free
+                
+                list.append(TOEICContentItem(
+                    id: id,
+                    title: title,
+                    category: cat,
+                    version: ver,
+                    releaseDate: date,
+                    accessLevel: acc,
+                    isNew: isNew
+                ))
+            }
+        }
+        sqlite3_finalize(statement)
+        return list
+    }
+    
+    @discardableResult
+    public func insertContentItem(
+        contentId: String,
+        title: String,
+        category: String,
+        version: String = "2026.12",
+        releaseDate: String = "2026-12-01",
+        accessLevel: String = "free",
+        isNew: Bool = false
+    ) -> Bool {
+        let insertQuery = """
+        INSERT OR IGNORE INTO toeic_content_items (content_id, title, content_category, content_version, release_date, access_level, is_new)
+        VALUES (?, ?, ?, ?, ?, ?, ?);
+        """
+        var statement: OpaquePointer? = nil
+        var success = false
+        if sqlite3_prepare_v2(db, insertQuery, -1, &statement, nil) == SQLITE_OK {
+            let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(statement, 1, contentId, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 2, title, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 3, category, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 4, version, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 5, releaseDate, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(statement, 6, accessLevel, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_int(statement, 7, isNew ? 1 : 0)
+            
+            if sqlite3_step(statement) == SQLITE_DONE {
+                success = true
+            }
+        }
+        sqlite3_finalize(statement)
+        return success
+    }
 }
+

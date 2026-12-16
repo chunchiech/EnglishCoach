@@ -456,6 +456,8 @@ public final class PhotoTranslationViewModel: ObservableObject {
             self.canRetryTranslation = false
             self.state = .completed
             
+            PhotoTranslationUsageManager.shared.recordSuccessfulTranslation(jobId: effectiveJobId)
+            
             if !fullTranslated.isEmpty {
                 DatabaseManager.shared.addPhotoTranslationHistory(originalText: fullText, translatedText: fullTranslated)
             }
@@ -663,6 +665,7 @@ public struct ScreenshotTranslationView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var premiumManager = PremiumManager.shared
     @StateObject private var soundPlayer = SoundPlayer.shared
+    @StateObject private var photoUsageManager = PhotoTranslationUsageManager.shared
     @StateObject public var viewModel: PhotoTranslationViewModel
     
     // Media Selection States
@@ -676,6 +679,8 @@ public struct ScreenshotTranslationView: View {
     @State private var showPaywall: Bool = false
     @State private var showPrivacyConsentSheet: Bool = false
     @State private var showHistorySheet: Bool = false
+    @State private var showQuotaExhaustedAlert: Bool = false
+    @State private var selectedWordItem: DetectedWordItem? = nil
     
     // UI Display Modes
     public enum DisplayMode: String, CaseIterable {
@@ -810,7 +815,7 @@ public struct ScreenshotTranslationView: View {
                 PhotoTranslationHistoryView()
             }
             .sheet(isPresented: $showPaywall) {
-                PremiumView(context: .general)
+                PremiumView(context: .photo)
             }
             .sheet(isPresented: $showPrivacyConsentSheet) {
                 TranslationPrivacyConsentSheet(
@@ -834,9 +839,30 @@ public struct ScreenshotTranslationView: View {
             } message: {
                 Text("請至「設定」中允許 EnglishCoach 存取您的相機，以便拍攝英文考卷或書籍進行即時翻譯。")
             }
+            .alert("今日免費翻譯次數已用完", isPresented: $showQuotaExhaustedAlert) {
+                Button("觀看廣告・增加 10 次") {
+                    AdManager.shared.showRewardedAd { sessionID in
+                        let _ = photoUsageManager.grantBonusTranslations(count: 10, sessionID: sessionID)
+                    }
+                }
+                Button("升級 PRO", role: .none) {
+                    showPaywall = true
+                }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("觀看一支短廣告，即可再獲得 10 次翻譯機會。")
+            }
+            .sheet(item: $selectedWordItem) { item in
+                DetectedWordDetailSheet(item: item)
+            }
             .onChange(of: selectedPhotoItem) { newItem in
                 print("[PhotoTranslation] Photo picker selection changed")
                 guard let newItem = newItem else { return }
+                guard photoUsageManager.canTranslate else {
+                    self.selectedPhotoItem = nil
+                    showQuotaExhaustedAlert = true
+                    return
+                }
                 self.selectedPhotoItem = nil
                 Task {
                     await viewModel.handlePhotoSelectionItem(newItem)
@@ -909,6 +935,54 @@ public struct ScreenshotTranslationView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(Color.purple.opacity(0.08))
+            .cornerRadius(8)
+            
+            // Daily Quota Metric
+            HStack(spacing: 8) {
+                Image(systemName: premiumManager.isPremium ? "crown.fill" : "sparkles")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(premiumManager.isPremium ? .purple : .secondary)
+                
+                if premiumManager.isPremium {
+                    Text("PRO 無限翻譯")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.purple)
+                } else {
+                    Text("今日免費翻譯：\(photoUsageManager.freeRemainingCount) / \(photoUsageManager.maxDailyFreeCount)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(photoUsageManager.freeRemainingCount > 0 ? .primary : .red)
+                    
+                    if photoUsageManager.rewardedBonusCount > 0 {
+                        Text("(廣告額度：+\(photoUsageManager.rewardedBonusCount))")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.purple)
+                    }
+                }
+                
+                Spacer()
+                
+                if !premiumManager.isPremium && photoUsageManager.canClaimRewardedAd() {
+                    Button(action: {
+                        AdManager.shared.showRewardedAd { sessionID in
+                            let _ = photoUsageManager.grantBonusTranslations(count: 10, sessionID: sessionID)
+                        }
+                    }) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "play.circle.fill")
+                            Text("觀看廣告・增加 10 次")
+                        }
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.purple)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.purple.opacity(0.12))
+                        .cornerRadius(6)
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color(.tertiarySystemGroupedBackground))
             .cornerRadius(8)
         }
         .padding(14)
@@ -1103,7 +1177,7 @@ public struct ScreenshotTranslationView: View {
                         .foregroundColor(.secondary)
                         
                 case .recognizingText:
-                    Text("正在辨識圖片文字 (Apple Vision OCR)...")
+                    Text("正在辨識圖片文字...")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.primary)
                     Text("使用高精準度神經網路自動分析語言與段落")
@@ -1279,6 +1353,8 @@ public struct ScreenshotTranslationView: View {
                 fullTextCardsView
             }
             
+            detectedWordsReviewSection
+            
             copyActionButtons
         }
     }
@@ -1405,6 +1481,115 @@ public struct ScreenshotTranslationView: View {
         }
     }
     
+    // MARK: - Phase 14: Detected Words Review Section
+    
+    private var detectedWordsReviewSection: some View {
+        let words = extractDetectedWords()
+        return Group {
+            if !words.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Image(systemName: "character.book.closed.fill")
+                            .foregroundColor(.purple)
+                        Text("選取單字加入複習")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.primary)
+                        Spacer()
+                        Text("點擊查看釋義與發音")
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                    }
+                    
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(words) { item in
+                                Button(action: {
+                                    selectedWordItem = item
+                                }) {
+                                    HStack(spacing: 4) {
+                                        Text(item.word)
+                                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                        if item.isToeic {
+                                            Text("TOEIC")
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundColor(.purple)
+                                                .padding(.horizontal, 4)
+                                                .padding(.vertical, 1)
+                                                .background(Color.purple.opacity(0.15))
+                                                .cornerRadius(4)
+                                        }
+                                        Image(systemName: "plus.circle")
+                                            .font(.system(size: 11))
+                                            .foregroundColor(.purple)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color(.secondarySystemGroupedBackground))
+                                    .cornerRadius(8)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(item.isToeic ? Color.purple.opacity(0.3) : Color.gray.opacity(0.2), lineWidth: 1)
+                                    )
+                                }
+                                .buttonStyle(PlainButtonStyle())
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+                .padding(14)
+                .background(Color.purple.opacity(0.06))
+                .cornerRadius(14)
+            }
+        }
+    }
+    
+    private func extractDetectedWords() -> [DetectedWordItem] {
+        let textToScan = (viewModel.selectedSourceLanguage == .english) ? viewModel.originalText : viewModel.translatedText
+        guard !textToScan.isEmpty else { return [] }
+        
+        let pattern = "[a-zA-Z]{3,}"
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let nsString = textToScan as NSString
+        let matches = regex.matches(in: textToScan, range: NSRange(location: 0, length: nsString.length))
+        
+        var seen = Set<String>()
+        var result: [DetectedWordItem] = []
+        
+        for match in matches {
+            let rawWord = nsString.substring(with: match.range).lowercased()
+            guard !seen.contains(rawWord) else { continue }
+            seen.insert(rawWord)
+            
+            let foundWord = DatabaseManager.shared.findWord(byText: rawWord)
+            let isToeic = (foundWord != nil)
+            let toeicId = foundWord?.id
+            let translation = foundWord?.translation ?? ""
+            let phonetic = foundWord?.phonetic ?? ""
+            
+            let contextSentence = viewModel.pairedParagraphs.first(where: {
+                $0.original.lowercased().contains(rawWord) || $0.translation.lowercased().contains(rawWord)
+            })?.original ?? viewModel.originalText
+            
+            let contextTrans = viewModel.pairedParagraphs.first(where: {
+                $0.original.lowercased().contains(rawWord) || $0.translation.lowercased().contains(rawWord)
+            })?.translation ?? viewModel.translatedText
+            
+            result.append(DetectedWordItem(
+                word: rawWord,
+                phonetic: phonetic,
+                translation: translation,
+                isToeic: isToeic,
+                toeicWordId: toeicId,
+                sourceSentence: contextSentence,
+                sourceTranslation: contextTrans
+            ))
+            
+            if result.count >= 20 { break }
+        }
+        return result
+    }
+    
     // MARK: - Edit Original Text Sheet
     
     @ViewBuilder
@@ -1466,6 +1651,10 @@ public struct ScreenshotTranslationView: View {
     // MARK: - Actions
     
     private func checkCameraPermissionAndOpen() {
+        guard photoUsageManager.canTranslate else {
+            showQuotaExhaustedAlert = true
+            return
+        }
         guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
             viewModel.setFailed("目前裝置或模擬器不支援相機拍照，請直接使用相簿選取照片。")
             return
@@ -1594,7 +1783,9 @@ private struct PhotoTranslationDualSessionModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .translationTask(forwardConfig) { session in
+                #if DEBUG
                 print("[DEBUG Translation] Forward Session 建立完成: zh-Hant -> en-US, time = \(Date())")
+                #endif
                 AppleTranslationService.shared.registerSession(session, source: zhLocale, target: enLocale)
                 if let onReady = onSessionReady {
                     await onReady()
@@ -1602,11 +1793,15 @@ private struct PhotoTranslationDualSessionModifier: ViewModifier {
                 do {
                     try await Task.sleep(nanoseconds: 86400 * 1_000_000_000)
                 } catch {
+                    #if DEBUG
                     print("[DEBUG Translation] Forward Session sleep cancelled")
+                    #endif
                 }
             }
             .translationTask(reverseConfig) { session in
+                #if DEBUG
                 print("[DEBUG Translation] Reverse Session 建立完成: en-US -> zh-Hant, time = \(Date())")
+                #endif
                 AppleTranslationService.shared.registerSession(session, source: enLocale, target: zhLocale)
                 if let onReady = onSessionReady {
                     await onReady()
@@ -1614,7 +1809,9 @@ private struct PhotoTranslationDualSessionModifier: ViewModifier {
                 do {
                     try await Task.sleep(nanoseconds: 86400 * 1_000_000_000)
                 } catch {
+                    #if DEBUG
                     print("[DEBUG Translation] Reverse Session sleep cancelled")
+                    #endif
                 }
             }
             .onAppear {
@@ -1670,3 +1867,157 @@ public extension View {
         #endif
     }
 }
+
+// MARK: - Phase 14: Detected Word Detail & Save Sheet
+
+public struct DetectedWordDetailSheet: View {
+    public let item: DetectedWordItem
+    @Environment(\.dismiss) private var dismiss
+    @State private var isSaved: Bool = false
+    @State private var saveFeedback: String? = nil
+    
+    public init(item: DetectedWordItem) {
+        self.item = item
+    }
+    
+    public var body: some View {
+        NavigationView {
+            VStack(spacing: 16) {
+                // Word Card
+                VStack(spacing: 8) {
+                    HStack {
+                        Text(item.word)
+                            .font(.system(size: 28, weight: .bold, design: .rounded))
+                            .foregroundColor(.primary)
+                        
+                        if item.isToeic {
+                            Text("TOEIC 官方單字 (ID: #\(item.toeicWordId ?? 0))")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(.purple)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color.purple.opacity(0.12))
+                                .cornerRadius(6)
+                        } else {
+                            Text("個人自訂生字")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color(.systemGray5))
+                                .cornerRadius(6)
+                        }
+                        
+                        Spacer()
+                        
+                        Button(action: {
+                            SoundPlayer.shared.speakWord(item.word)
+                        }) {
+                            Image(systemName: "speaker.wave.2.fill")
+                                .font(.system(size: 16))
+                                .foregroundColor(.purple)
+                                .padding(10)
+                                .background(Color.purple.opacity(0.12))
+                                .clipShape(Circle())
+                        }
+                    }
+                    
+                    if !item.phonetic.isEmpty {
+                        HStack {
+                            Text(item.phonetic)
+                                .font(.system(size: 15, design: .serif))
+                                .foregroundColor(.purple)
+                            Spacer()
+                        }
+                    }
+                    
+                    if !item.translation.isEmpty {
+                        HStack {
+                            Text(item.translation)
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(.primary)
+                            Spacer()
+                        }
+                        .padding(.top, 4)
+                    }
+                }
+                .padding(16)
+                .background(Color(.secondarySystemGroupedBackground))
+                .cornerRadius(16)
+                
+                // Context Sentence Card
+                if !item.sourceSentence.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("📷 截圖辨識上下文：")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(.secondary)
+                        Text(item.sourceSentence)
+                            .font(.system(size: 14))
+                            .foregroundColor(.primary)
+                        
+                        if !item.sourceTranslation.isEmpty {
+                            Divider()
+                            Text(item.sourceTranslation)
+                                .font(.system(size: 13))
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.secondarySystemGroupedBackground))
+                    .cornerRadius(14)
+                }
+                
+                // Add to Review Button
+                Button(action: {
+                    let saved = DatabaseManager.shared.saveUserWord(
+                        word: item.word,
+                        phonetic: item.phonetic,
+                        translation: item.translation,
+                        sourceSentence: item.sourceSentence,
+                        sourceTranslation: item.sourceTranslation,
+                        toeicWordId: item.toeicWordId,
+                        isToeicWord: item.isToeic
+                    )
+                    if saved != nil {
+                        isSaved = true
+                        saveFeedback = "已成功加入個人單字複習清單！"
+                    }
+                }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: isSaved ? "checkmark.circle.fill" : "bookmark.fill")
+                        Text(isSaved ? "已加入複習清單" : "加入個人單字複習清單")
+                    }
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(isSaved ? Color.green : Color.purple)
+                    .cornerRadius(14)
+                }
+                .disabled(isSaved)
+                
+                if let feedback = saveFeedback {
+                    Text(feedback)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.green)
+                }
+                
+                Spacer()
+            }
+            .padding(20)
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .navigationTitle("單字釋義與收藏")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("關閉") {
+                        dismiss()
+                    }
+                    .foregroundColor(.purple)
+                }
+            }
+        }
+    }
+}
+
