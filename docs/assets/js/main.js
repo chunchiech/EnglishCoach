@@ -4,8 +4,8 @@
   var PAGE_META = {
     home: {
       "zh-Hant": {
-        title: "EnglishCoach — TOEIC 多益單字、聽力與閱讀學習 App | 官方網站",
-        desc: "EnglishCoach 官方網站。收錄 3,600 個 TOEIC 核心單字與 SM-2 智慧複習、TOEIC 聽力 Part 1–4、TOEIC 閱讀 Part 5–7 免費零廣告練習及雙向語音即時翻譯。"
+        title: "EnglishCoach 多益 TOEIC 單字學習｜3600 字智慧複習・英文翻譯 App",
+        desc: "EnglishCoach 是一款專為多益考生打造的免費英文學習 App，內建 TOEIC 3600 單字與 SM-2 智慧複習、聽力 Part 1–4、閱讀 Part 5–7 零廣告練習、口說雙向語音翻譯與拍照 OCR 翻譯，立即下載 iOS / Android 版！"
       },
       en: {
         title: "EnglishCoach — TOEIC Vocabulary, Listening & Reading App | Official Website",
@@ -14,22 +14,22 @@
     },
     download: {
       "zh-Hant": {
-        title: "EnglishCoach — TOEIC 多益單字、聽力與閱讀學習 App | 官方下載",
-        desc: "下載 EnglishCoach 官方 App（iOS 與 Android）。收錄 3,600 個 TOEIC 核心單字與 SM-2 智慧複習、TOEIC 聽力 Part 1–4、TOEIC 閱讀 Part 5–7 免費零廣告練習及雙向語音即時翻譯。"
+        title: "下載 EnglishCoach（iOS / Android）｜多益單字、聽力與閱讀免費英文學習 App",
+        desc: "免費下載 EnglishCoach iPhone 與 Android 官方版！支援自動裝置偵測，立即前往 App Store 或 Google Play 開始 TOEIC 3600 單字、Part 5 文法閱讀、聽力與語音翻譯練習。"
       },
       en: {
-        title: "EnglishCoach — TOEIC Vocabulary, Listening & Reading App | Official Download",
+        title: "Download EnglishCoach (iOS & Android) — Free TOEIC Study App",
         desc: "Download EnglishCoach for iOS and Android. Build your TOEIC score with 3,600 core words + SM-2 spaced repetition, free ad-free TOEIC Reading Part 5–7, Listening Part 1–4, and two-way voice translation."
       }
     },
     "watch-ads": {
       "zh-Hant": {
-        title: "Watch Ads 廣告與免費學習機制 — EnglishCoach 官方網站",
-        desc: "了解 EnglishCoach 的溫和廣告與免費額度設計：TOEIC 閱讀 Part 5–7 學習過程零廣告、每日免費額度、自願觀看獎勵廣告解鎖額外額度與 PRO 無廣告方案。"
+        title: "App 內獎勵廣告與免費學習機制說明｜EnglishCoach 官方網站",
+        desc: "了解 EnglishCoach App 內的溫和廣告設計：TOEIC 閱讀 Part 5–7 全程零廣告，每日免費額度用盡後可於 App 內自願觀看獎勵廣告解鎖額外練習次數，本網頁不顯示干擾式網頁廣告。"
       },
       en: {
-        title: "Watch Ads & Free Study Quotas — EnglishCoach Official Website",
-        desc: "Learn how EnglishCoach's gentle ad model works: zero ads during TOEIC Reading Part 5–7, daily free quotas, optional rewarded ads for extra quota, and PRO ad-free upgrade."
+        title: "In-App Rewarded Ads & Free Study Quotas — EnglishCoach Official Website",
+        desc: "Learn how EnglishCoach's gentle in-app ad model works: zero ads during TOEIC Reading Part 5–7, daily free quotas, optional in-app rewarded ads for extra quota, and PRO ad-free upgrade."
       }
     }
   };
