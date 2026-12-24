@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="favBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#5B21B6" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#favBg)" />
+  <circle cx="32" cy="34" r="20" fill="#7C3AED" stroke="#DDD6FE" stroke-width="2" />
+  <path d="M26 14 Q24 6 32 11 Q36 5 39 14 Z" fill="#C4B5FD" />
+  <ellipse cx="24" cy="32" rx="7" ry="6.5" fill="#FFFFFF" />
+  <ellipse cx="40" cy="32" rx="7" ry="6.5" fill="#FFFFFF" />
+  <circle cx="24.5" cy="32" r="3.4" fill="#1E1B4B" />
+  <circle cx="39.5" cy="32" r="3.4" fill="#1E1B4B" />
+  <circle cx="25.5" cy="30.8" r="1.2" fill="#FFFFFF" />
+  <circle cx="40.5" cy="30.8" r="1.2" fill="#FFFFFF" />
+  <path d="M27.5 36 Q32 33 36.5 36 Q37.5 43 32 46.5 Q26.5 43 27.5 36 Z" fill="#FBBF24" />
+</svg>
