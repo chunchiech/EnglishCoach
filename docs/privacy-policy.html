@@ -1,235 +1,490 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>隱私權政策 (Privacy Policy) - EnglishCoach</title>
+    <meta name="description" content="EnglishCoach 隱私權政策：免帳號、本機優先設計，完整支援繁體中文、English、日本語、한국어。">
+    <link rel="canonical" href="https://chunchiech.github.io/EnglishCoach/privacy-policy.html">
+    <meta property="og:title" content="隱私權政策 (Privacy Policy)｜EnglishCoach">
+    <meta property="og:description" content="EnglishCoach 隱私權政策：免帳號、本機優先設計，清楚說明資料儲存、AdMob、StoreKit、語音／照片翻譯與字典 API。">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://chunchiech.github.io/EnglishCoach/privacy-policy.html">
+    <meta property="og:image" content="https://chunchiech.github.io/EnglishCoach/assets/images/app-icon-owl.png">
     <style>
+        :root {
+            --brand: #6366f1;
+            --brand-dark: #4f46e5;
+            --brand-soft: #eef2ff;
+            --text: #1e293b;
+            --muted: #475569;
+            --border: #e2e8f0;
+            --bg: #ffffff;
+        }
+        * { box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "PingFang TC",
-                         "Helvetica Neue", sans-serif;
-            max-width: 780px;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans CJK TC", "Helvetica Neue", sans-serif;
+            max-width: 820px;
             margin: 0 auto;
-            padding: 40px 20px;
+            padding: 32px 20px 60px;
             line-height: 1.85;
-            color: #2c3e50;
+            color: var(--text);
+            background: var(--bg);
+            word-break: keep-all;
+            overflow-wrap: break-word;
         }
-
-        h1 {
-            margin-bottom: 8px;
-            color: #1a1a1a;
-            font-size: 28px;
-        }
-
-        h2 {
-            margin-top: 36px;
-            margin-bottom: 14px;
-            color: #2c3e50;
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 8px;
-            font-size: 20px;
-        }
-
-        h3 {
-            margin-top: 22px;
-            margin-bottom: 8px;
-            color: #34495e;
-            font-size: 16px;
-        }
-
-        p, li {
-            font-size: 15px;
-            color: #4a5568;
-        }
-
-        ul {
-            padding-left: 22px;
-        }
-
-        nav {
-            margin: 24px 0;
-        }
-
-        nav a {
-            margin-right: 20px;
-            color: #6366f1;
-            text-decoration: none;
-            font-weight: 500;
-        }
-
-        nav a:hover {
-            text-decoration: underline;
-        }
-
-        .update-date {
-            color: #718096;
-            font-size: 14px;
+        header {
+            border-bottom: 2px solid var(--brand-soft);
+            padding-bottom: 20px;
             margin-bottom: 24px;
         }
-
+        .brand-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 16px;
+            color: var(--brand-dark);
+            background: var(--brand-soft);
+            padding: 6px 12px;
+            border-radius: 999px;
+        }
+        .lang-switcher {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .lang-btn {
+            appearance: none;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .lang-btn:hover { border-color: var(--brand); color: var(--brand-dark); }
+        .lang-btn.active {
+            background: var(--brand);
+            color: #fff;
+            border-color: var(--brand);
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.28);
+        }
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 10px;
+        }
+        nav a {
+            color: var(--brand);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        nav a:hover { text-decoration: underline; }
+        h1 { margin: 12px 0 6px; font-size: 28px; line-height: 1.35; color: #0f172a; }
+        h2 {
+            margin-top: 32px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            font-size: 19px;
+            color: #1e1b4b;
+        }
+        p, li { font-size: 15px; color: var(--muted); }
+        ul { padding-left: 22px; margin: 10px 0; }
+        li { margin-bottom: 6px; }
+        .update-date { color: #64748b; font-size: 13.5px; margin: 0; }
         .highlight-box {
-            background-color: #f8fafc;
-            border-left: 4px solid #6366f1;
+            background: var(--brand-soft);
+            border-left: 4px solid var(--brand);
             padding: 16px 20px;
             margin: 22px 0;
-            border-radius: 0 8px 8px 0;
-            font-size: 14px;
-            color: #334155;
+            border-radius: 0 12px 12px 0;
+            font-size: 14.5px;
+            color: #1e293b;
         }
-
-        .alert-box {
-            background-color: #eff6ff;
-            border-left: 4px solid #3b82f6;
-            padding: 14px 18px;
-            margin: 18px 0;
-            border-radius: 0 8px 8px 0;
-            font-size: 14px;
-            color: #1e3a8a;
-        }
-
+        .lang-panel { display: none; }
+        .lang-panel.active { display: block; }
         footer {
-            margin-top: 60px;
-            padding-top: 24px;
-            border-top: 1px solid #eee;
-            color: #777;
-            font-size: 14px;
+            margin-top: 52px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            color: #64748b;
+            font-size: 13.5px;
+        }
+        @media (max-width: 600px) {
+            body { padding: 20px 16px 48px; }
+            h1 { font-size: 23px; }
+            h2 { font-size: 17.5px; }
+            .lang-btn { padding: 6px 11px; font-size: 12.5px; }
         }
     </style>
-  <meta name="description" content="閱讀 EnglishCoach 隱私權政策。本 App 採零個人資料收集設計，無須建立帳號，學習紀錄皆儲存在您的裝置本機。">
-  <link rel="canonical" href="https://chunchiech.github.io/EnglishCoach/privacy-policy.html">
-  <meta property="og:title" content="隱私權政策 (Privacy Policy)｜EnglishCoach 英文學習 App">
-  <meta property="og:description" content="閱讀 EnglishCoach 隱私權政策。本 App 採零個人資料收集設計，無須建立帳號，學習紀錄皆儲存在您的裝置本機。">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://chunchiech.github.io/EnglishCoach/privacy-policy.html">
-  <meta property="og:image" content="https://chunchiech.github.io/EnglishCoach/assets/images/app-icon-owl.png">
-  <meta name="twitter:card" content="summary">
 </head>
-
 <body>
+<header>
+    <div class="brand-row">
+        <span class="brand-badge">🦉 EnglishCoach</span>
+        <div class="lang-switcher" role="tablist" aria-label="Language Switcher">
+            <button class="lang-btn active" data-lang="zh-Hant-TW" role="tab" aria-selected="true">繁體中文</button>
+            <button class="lang-btn" data-lang="en" role="tab" aria-selected="false">English</button>
+            <button class="lang-btn" data-lang="ja" role="tab" aria-selected="false">日本語</button>
+            <button class="lang-btn" data-lang="ko" role="tab" aria-selected="false">한국어</button>
+        </div>
+    </div>
+    <nav aria-label="Site Navigation">
+        <a href="index.html" id="nav-home">首頁</a>
+        <a href="privacy-policy.html" id="nav-privacy">隱私權政策</a>
+        <a href="terms-of-service.html" id="nav-terms">使用條款</a>
+        <a href="support/" id="nav-support">技術支援</a>
+    </nav>
+</header>
 
-<h1>EnglishCoach 隱私權政策 (Privacy Policy)</h1>
-<p class="update-date">最後更新日期：2026 年 11 月 1 日</p>
+<!-- ================= zh-Hant-TW ================= -->
+<main id="panel-zh-Hant-TW" class="lang-panel active" lang="zh-Hant-TW">
+    <h1>EnglishCoach 隱私權政策</h1>
+    <p class="update-date">最後更新日期：2026 年 12 月 31 日</p>
+    <div class="highlight-box">
+        <strong>重點摘要：</strong>EnglishCoach 採用「免帳號、本機優先」設計。我們不要求註冊帳號，也不會在開發者自有伺服器蒐集您的姓名、電話、地址或學習紀錄。所有學習進度、SM-2 複習排程與個人單字本均儲存在您的裝置本機。
+    </div>
 
-<nav>
-    <a href="index.html">首頁</a>
-    <a href="privacy-policy.html">隱私權政策</a>
-    <a href="terms-of-service.html">使用條款</a>
-</nav>
+    <h2>1. 個人資料收集與使用</h2>
+    <ul>
+        <li>本 App 無須註冊或登入帳號即可使用，開發者不會主動蒐集您的姓名、電子郵件、電話號碼或精確定位。</li>
+        <li>您的 TOEIC 3,600 單字學習進度、聽力與閱讀作答紀錄、個人單字本、字典快取及語言偏好，均僅儲存於您裝置本機（SQLite 與 UserDefaults）。</li>
+    </ul>
 
-<div class="highlight-box">
-    <strong>重點摘要與資料處理原則：</strong><br>
-    EnglishCoach 是一款重視隱私的多益英語科學學習 App。本 App 無需建立帳號，無任何自建之遠端雲端後端伺服器，不儲存您的個人識別資訊。單字庫與 SM-2 間隔重複學習排程 100% 於您本機裝置沙盒中運作。即時語音與文字翻譯採用 Apple 官方原生框架（Translation & Speech），優先於本機離線神經網路處理。<strong>本 App 絕未將使用者語音、文字或個人資料分享給任何第三方 AI 公司（如 OpenAI、Google Gemini、Anthropic、DeepL 等）。</strong>為提供免費學習額度，整合 Google AdMob 激勵廣告，運作於非個人化追蹤模式，並支援隨時管理同意偏好。
-</div>
+    <h2>2. Apple StoreKit 與 Google Play Billing</h2>
+    <ul>
+        <li>EnglishCoach PRO 訂閱方案與終身買斷交易均由 Apple App Store（StoreKit）或 Google Play Billing 官方系統安全處理。</li>
+        <li>本 App 僅接收平台回傳的訂閱／授權狀態以解鎖 PRO 權益，絕不存取、處理或儲存您的信用卡或付款帳號資訊。</li>
+    </ul>
 
-<h2>1. 個人資料之收集原則與無帳號設計</h2>
-<p>
-EnglishCoach 尊重並全力保護使用者個人隱私：
-</p>
-<ul>
-    <li><strong>無帳號與登入系統：</strong>本 App 不需要註冊帳號或登入，我們不會要求或收集您的真實姓名、電子郵件地址、電話號碼、聯絡人清單或任何身份證號。</li>
-    <li><strong>無自建雲端後端：</strong>開發者未架設任何自建伺服器以收集、儲存或轉發您的個人學習行為、對話紀錄或音訊檔案。</li>
-    <li><strong>無跨 App 追蹤：</strong>本 App 未取得亦未請求 iOS App Tracking Transparency (ATT) 授權，不跨應用程式或跨第三方網站追蹤使用者行為。</li>
-</ul>
+    <h2>3. Google AdMob 廣告服務</h2>
+    <ul>
+        <li>免費版使用者於部分頁面或額度補充流程中，會看到由 Google AdMob 提供的橫幅廣告與獎勵式廣告。</li>
+        <li>Google AdMob 可能會依其隱私權政策蒐集裝置識別碼、廣告互動紀錄與診斷資訊。您可透過系統「追蹤」權限設定管理廣告個人化，或升級為 PRO 享有完全無廣告體驗。</li>
+    </ul>
 
-<h2>2. 本機沙盒資料庫儲存 (Local SQLite & UserDefaults)</h2>
-<p>
-您在 EnglishCoach 中的所有學習核心資料均嚴格保存在您本機裝置沙盒內（iOS Local Sandbox）：
-</p>
-<ul>
-    <li><strong>本機 SQLite 資料庫：</strong>收錄之 3,600 個多益核心單字庫、每日學習完成記錄、測驗答題歷史、弱點錯題彙整與 SuperMemo-2 (SM-2) 間隔重複複習演算法排程參數，完全保存在本機 SQLite 檔案中。</li>
-    <li><strong>本地偏好設定：</strong>使用者設定之目標分數（550+/750+/860+）、每日目標題數、深淺色外觀與偏好設定僅儲存於本機之 UserDefaults。</li>
-    <li><strong>資料不外流：</strong>所有學習記錄僅供本機 App 運算呈現，不會備份或上傳至任何外部雲端。您可隨時透過解除安裝 App 徹底刪除裝置上的所有資料。</li>
-</ul>
+    <h2>4. 語音辨識及即時翻譯功能</h2>
+    <ul>
+        <li>僅在您主動開啟功能並明確同意隱私說明後，App 才會請求麥克風與語音辨識權限。</li>
+        <li>語音辨識與雙向翻譯係透過作業系統提供之框架（Apple Speech / Translation Framework）執行；本 App 不會將您的錄音檔儲存或上傳至開發者伺服器。</li>
+    </ul>
 
-<h2>3. 語音辨識與即時口語翻譯 (Apple Speech & Translation 框架)</h2>
-<p>
-EnglishCoach 提供中英雙向即時口說翻譯功能，以輔助商務情境對話練習。該功能遵循最嚴格之透明度與授權原則：
-</p>
-<ul>
-    <li><strong>麥克風與語音收集：</strong>僅在您主動輕觸麥克風按鈕時啟動錄音，擷取之語音音訊僅用於轉換為文字並進行即時翻譯。</li>
-    <li><strong>本機優先與 Apple 伺服器備援架構：</strong>
-        <ul>
-            <li><strong>裝置端本機處理（優先）：</strong>若您的設備硬體支援且系統已安裝離線語言模型，語音辨識（SFSpeechRecognizer）與翻譯（TranslationSession）將 100% 於裝置端 A 系列晶片之神經網路引擎離線運算，音訊與文字封包絕不離開您的裝置。</li>
-            <li><strong>Apple 官方系統伺服器（備援）：</strong>若您的設備未預先下載離線語言模型或語系不支援本機離線，語音封包與翻譯文字將透過 iOS 系統安全加密通道傳輸至 <strong>Apple 官方伺服器</strong> 進行運算，受 <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple 隱私權政策</a> 嚴格保護。非所有情況保證完全離線，未安裝離線套件前可能連線 Apple 系統服務。</li>
-        </ul>
-    </li>
-    <li><strong>錄音檔案不予留存：</strong>語音辨識與文字轉換一經完成，原始音訊即刻自記憶體中丟棄釋放，本 App 絕不將錄音儲存至磁碟，亦不保留對話語音檔。</li>
-    <li><strong>事前同意與自主撤回權：</strong>首次使用即時翻譯前，App 將彈出專屬之「隱私與資料透明告知」視窗。使用者可自由選擇「同意並繼續」或「不同意」。若選擇不同意，系統將立即終止傳輸，且完全不影響單字庫學習與測驗功能；您亦可隨時在「設定 > 隱私與資料管理」中隨時查看說明或撤回同意。</li>
-</ul>
+    <h2>5. 照片 OCR 與截圖翻譯</h2>
+    <ul>
+        <li>僅在您主動拍照或選取圖片並同意隱私說明後，App 才會存取相機或相簿中的該張圖片進行文字辨識（OCR）與翻譯。</li>
+        <li>圖片內容不會上傳或儲存於開發者伺服器。</li>
+    </ul>
 
-<h2>4. 螢幕截圖文字辨識 (Apple Vision 框架)</h2>
-<p>
-本 App 支援使用者自相簿中選取螢幕截圖進行文字辨識（OCR）與翻譯：
-</p>
-<ul>
-    <li>文字辨識完全採用 Apple 原生 Vision 框架（VNRecognizeTextRequest）。</li>
-    <li>圖片資料 100% 在裝置本機記憶體中處理，辨識完畢即刻釋放，圖片檔案絕不上傳至任何伺服器。</li>
-</ul>
+    <h2>6. 字典與第三方 API</h2>
+    <ul>
+        <li>當您使用線上多語字典查詢任意單字時，App 僅會將查詢詞彙送往對應之公開詞典服務（Free Dictionary API / Wiktionary、Jisho.org / JMdict），不包含個人識別資訊。</li>
+        <li>成功查詢之釋義會快取於您的裝置本機，以供離線查閱並減少重複連線。</li>
+    </ul>
 
-<h2>5. 絕無第三方 AI 服務特別澄清聲明</h2>
-<div class="alert-box">
-    <strong>第三方 AI 服務邊界明確宣告：</strong><br>
-    EnglishCoach <strong>絕未將使用者的個人資料、文字內容、語音錄音或圖片分享給任何第三方 AI 公司</strong>（包括但不限於 OpenAI、Google Gemini、Anthropic Claude、DeepL、Microsoft Azure AI 等）。本 App 內所有的機器學習與神經網路運算均由 Apple 官方原生框架提供，絕無任何第三方生成式 AI 接口。
-</div>
+    <h2>7. 資料儲存與安全</h2>
+    <ul>
+        <li>所有個人學習資料均存放於作業系統受保護之 App 沙盒空間內。</li>
+        <li>請妥善保管您的裝置與系統備份權限；若您解除安裝 App，本機資料將依作業系統機制一併移除。</li>
+    </ul>
 
-<h2>6. 第三方廣告服務 (Google Mobile Ads / AdMob)</h2>
-<p>
-為維持免費使用者的每日學習額度，EnglishCoach 整合了 Google LLC 提供之 Google Mobile Ads SDK（版本 11.13.0）與 Google User Messaging Platform (UMP) SDK（版本 2.7.0）：
-</p>
-<ul>
-    <li><strong>激勵型廣告（Rewarded Ads）：</strong>廣告僅在免費使用者主動點擊領取額外單字或翻譯次數時，經使用者同意後播放，絕無強迫彈出之插頁式干擾廣告。</li>
-    <li><strong>資料傳輸與收集：</strong>當向 Google 伺服器請求廣告時，Google Mobile Ads SDK 可能會收集並傳輸：
-        <ul>
-            <li><strong>裝置識別碼：</strong>如廠商識別碼（IDFV）與廣告工作階段 ID，用於廣告頻率上限控制與防範廣告詐欺。</li>
-            <li><strong>粗略位置資訊：</strong>由網路連線 IP 位址推斷之概略地理位置（國家/城市層級，非精準 GPS）。</li>
-            <li><strong>廣告互動資料：</strong>廣告曝光、播放完成與點擊事件。</li>
-            <li><strong>診斷日誌：</strong>廣告載入延遲與崩潰診斷數據。</li>
-        </ul>
-    </li>
-    <li><strong>非個人化廣告與 ATT 說明：</strong>本 App 未請求 ATT 跨 App 追蹤授權，因此 Google SDK 無法取得 IDFA（廣告識別碼），以非個人化模式處理請求。</li>
-    <li><strong>隱私管理與政策連結：</strong>在適用法規地區（如歐盟/英國），App 啟動時會透過 Google UMP 表單徵詢同意。使用者可隨時至本 App「設定 > 隱私與資料管理」中重新開啟 Google 廣告偏好設定。詳情請參閱：<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 隱私權政策</a>。</li>
-</ul>
+    <h2>8. 第三方服務</h2>
+    <ul>
+        <li>本 App 使用之第三方服務包含 Apple StoreKit、Google Play Billing、Google AdMob、Apple Speech / Translation 及公開字典 API（Wiktionary / Jisho）。各第三方服務之資料處理悉依其各自之隱私權政策辦理。</li>
+    </ul>
 
-<h2>7. 本地每日學習提醒通知 (Notifications)</h2>
-<p>
-若您在設定中開啟學習提醒，App 採用 iOS 原生本地通知架構（UNUserNotificationCenter）於本機排程提醒，不經由遠端推播伺服器（APNs），不收集您的提醒時間。
-</p>
+    <h2>9. 使用者權利</h2>
+    <ul>
+        <li>您可隨時於 App 內「設定 → 隱私權與資料管理」撤回語音與照片翻譯之隱私同意。</li>
+        <li>您可隨時於系統設定中撤銷麥克風、語音辨識、相機、相簿或追蹤權限，或透過移除 App 刪除所有本機資料。</li>
+    </ul>
 
-<h2>8. 應用程式內購買與訂閱 (StoreKit 2)</h2>
-<p>
-EnglishCoach 提供升級 Premium 尊榮會員服務。所有購買與續訂管理均由 Apple App Store 透過 StoreKit 2 直接處理。開發者絕無法取得亦不經手您的信用卡號或 Apple ID 帳號資訊，交易均受 <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple 隱私權政策</a> 約束。
-</p>
+    <h2>10. 政策更新</h2>
+    <ul>
+        <li>我們可能會因應法規或功能調整更新本隱私權政策，更新後將公告於本頁並更新頂部「最後更新日期」。</li>
+    </ul>
 
-<h2>9. 使用者權利與資料刪除機制</h2>
-<p>
-您對自己的資料擁有完全的控制權：
-</p>
-<ul>
-    <li><strong>隨時撤回同意：</strong>您可隨時至 App 內的「設定」>「隱私與資料管理」中，一鍵撤回語音與即時翻譯授權，撤回後將立即停用需授權之功能。</li>
-    <li><strong>徹底刪除資料：</strong>由於學習數據均保存在本機沙盒內，您只需自 iOS 主畫面將 EnglishCoach 解除安裝，本機裝置上的所有單字進度、錯題紀錄與設定將被永久徹底抹除。</li>
-</ul>
+    <h2>11. 聯絡方式</h2>
+    <ul>
+        <li>若您對本隱私權政策或資料保護有任何疑問，請聯絡：<strong>chunchiech@gmail.com</strong>。</li>
+    </ul>
+</main>
 
-<h2>10. 兒童隱私權保護</h2>
-<p>
-EnglishCoach 適合全年齡層使用者學習，我們絕不刻意收集未滿 13 歲（或適用法律規定年齡）兒童的任何個人識別資訊。
-</p>
+<!-- ================= en ================= -->
+<main id="panel-en" class="lang-panel" lang="en">
+    <h1>EnglishCoach Privacy Policy</h1>
+    <p class="update-date">Last Updated: December 31, 2026</p>
+    <div class="highlight-box">
+        <strong>Summary:</strong> EnglishCoach is built with a no-account, local-first design. We do not require registration and do not collect your name, phone number, address, or study history on developer servers. All learning progress, SM-2 review schedules, and personal word lists are stored locally on your device.
+    </div>
 
-<h2>11. 使用者意見回饋、政策修訂與聯絡方式</h2>
-<p>
-使用者可以選擇透過電子郵件主動傳送意見回饋；使用 App 內「意見回饋與建議」功能時，系統僅會開啟本機郵件撰寫畫面並預先填入您選擇的建議類別、輸入的回饋內容與 App 版本號，<strong>絕不自動附帶您的姓名、帳號、裝置識別碼（IDFA/IDFV）或其他不必要個資</strong>。App 不會自動於背景傳送回饋；郵件內容僅在您自行確認並點擊寄出後，才會送至開發者信箱（<code>chunchiech@gmail.com</code>），並由您自行決定是否寄出，僅供產品問題排解與功能改善之用。
-</p>
-<p>
-我們可能會因 App 功能演進或法規要求不定期修訂本隱私權政策。最新版本將即時更新於本網址。若您對本隱私權政策有任何疑問，歡迎隨時與我們聯絡：
-</p>
-<p>
-開發者：Chun Chieh Chan<br>
-Email：<a href="mailto:chunchiech@gmail.com">chunchiech@gmail.com</a><br>
-官方網站：<a href="https://chunchiech.github.io/EnglishCoach/">https://chunchiech.github.io/EnglishCoach/</a>
-</p>
+    <h2>1. Personal Data Collection and Use</h2>
+    <ul>
+        <li>No account registration or login is required. The developer does not collect your name, email address, phone number, or precise location.</li>
+        <li>Your TOEIC 3,600 vocabulary progress, listening/reading history, personal vocabulary list, dictionary cache, and language preferences are stored locally on your device (SQLite and UserDefaults).</li>
+    </ul>
+
+    <h2>2. Apple StoreKit and Google Play Billing</h2>
+    <ul>
+        <li>All EnglishCoach PRO subscriptions and lifetime purchases are processed securely by Apple App Store (StoreKit) or Google Play Billing.</li>
+        <li>The app receives only entitlement verification status to unlock PRO features and never accesses or stores your payment card or billing credentials.</li>
+    </ul>
+
+    <h2>3. Advertising (Google AdMob)</h2>
+    <ul>
+        <li>Free users may see banner and rewarded ads served by Google AdMob.</li>
+        <li>Google AdMob may collect device identifiers, ad interaction data, and diagnostics in accordance with Google's Privacy Policy. You can manage tracking preferences in system settings or upgrade to PRO for an ad-free experience.</li>
+    </ul>
+
+    <h2>4. Speech Recognition and Voice Translation</h2>
+    <ul>
+        <li>Microphone and speech recognition permissions are requested only after you initiate the feature and explicitly grant privacy consent.</li>
+        <li>Speech recognition and translation use system frameworks (Apple Speech / Translation). EnglishCoach does not store or upload your audio recordings to developer servers.</li>
+    </ul>
+
+    <h2>5. Photo OCR and Screenshot Translation</h2>
+    <ul>
+        <li>Camera or photo library access is requested only when you actively capture or select an image for OCR and translation after granting consent.</li>
+        <li>Your photos are never uploaded to or stored on developer servers.</li>
+    </ul>
+
+    <h2>6. Dictionary and Third-Party APIs</h2>
+    <ul>
+        <li>When looking up words online, the app sends only the queried word (with no personal identifiers) to public dictionary services (Free Dictionary API / Wiktionary, Jisho.org / JMdict).</li>
+        <li>Successful lookups are cached locally on your device for offline viewing and reduced network usage.</li>
+    </ul>
+
+    <h2>7. Data Storage and Security</h2>
+    <ul>
+        <li>All personal study data is stored inside the operating system's protected app sandbox.</li>
+        <li>Uninstalling the app removes local app data in accordance with your device's operating system behavior.</li>
+    </ul>
+
+    <h2>8. Third-Party Services</h2>
+    <ul>
+        <li>Third-party services used by this app include Apple StoreKit, Google Play Billing, Google AdMob, Apple Speech / Translation, and public dictionary APIs (Wiktionary / Jisho). Each service operates under its own privacy policy.</li>
+    </ul>
+
+    <h2>9. User Rights</h2>
+    <ul>
+        <li>You can revoke voice and photo translation privacy consent anytime in Settings → Privacy &amp; Data Management.</li>
+        <li>You may revoke microphone, speech, camera, photo library, or tracking permissions in system settings at any time.</li>
+    </ul>
+
+    <h2>10. Policy Updates</h2>
+    <ul>
+        <li>We may update this Privacy Policy to reflect feature or regulatory changes. Revisions will be posted on this page with an updated date.</li>
+    </ul>
+
+    <h2>11. Contact Us</h2>
+    <ul>
+        <li>If you have any questions about this Privacy Policy, please contact: <strong>chunchiech@gmail.com</strong>.</li>
+    </ul>
+</main>
+
+<!-- ================= ja ================= -->
+<main id="panel-ja" class="lang-panel" lang="ja">
+    <h1>EnglishCoach プライバシーポリシー</h1>
+    <p class="update-date">最終更新日：2026年12月31日</p>
+    <div class="highlight-box">
+        <strong>概要：</strong>EnglishCoachは「アカウント不要・ローカル優先」で設計されています。会員登録は不要で、開発者サーバー上で氏名・電話番号・住所・学習履歴を収集することはありません。学習進捗、SM-2復習スケジュール、個人単語帳はすべて端末内に保存されます。
+    </div>
+
+    <h2>1. 個人情報の収集と利用</h2>
+    <ul>
+        <li>アカウント登録やログインは不要です。開発者が氏名、メールアドレス、電話番号、正確な位置情報を収集することはありません。</li>
+        <li>TOEIC 3,600単語の進捗、リスニング・リーディング履歴、個人単語帳、辞書キャッシュ、言語設定はすべてお客様の端末ローカル（SQLite / UserDefaults）に保存されます。</li>
+    </ul>
+
+    <h2>2. Apple StoreKit および Google Play Billing</h2>
+    <ul>
+        <li>EnglishCoach PROのサブスクリプションおよび買い切りプランの決済は、Apple App Store（StoreKit）またはGoogle Play Billingにより安全に処理されます。</li>
+        <li>当アプリはPRO権限の有効状態のみを受け取り、クレジットカード情報や決済アカウント情報にアクセス・保存することは一切ありません。</li>
+    </ul>
+
+    <h2>3. 広告配信（Google AdMob）</h2>
+    <ul>
+        <li>無料版では、バナー広告およびリワード広告がGoogle AdMobを通じて配信されます。</li>
+        <li>Google AdMobはGoogleのプライバシーポリシーに基づき、端末識別子、広告操作情報、診断情報を収集する場合があります。OSのトラッキング設定で管理できるほか、PROへのアップグレードで広告なしの環境をご利用いただけます。</li>
+    </ul>
+
+    <h2>4. 音声認識・リアルタイム翻訳機能</h2>
+    <ul>
+        <li>マイクおよび音声認識権限は、お客様が機能を利用しプライバシー説明に同意した場合のみ要求されます。</li>
+        <li>音声認識と双方向翻訳はOS標準フレームワーク（Apple Speech / Translation）で処理され、録音データが開発者サーバーに保存・送信されることはありません。</li>
+    </ul>
+
+    <h2>5. 写真OCR・スクリーンショット翻訳</h2>
+    <ul>
+        <li>カメラや写真ライブラリへのアクセスは、同意のうえでお客様が撮影または画像を選択した場合にのみ実行されます。</li>
+        <li>画像データが開発者サーバーにアップロード・保存されることはありません。</li>
+    </ul>
+
+    <h2>6. 辞書および外部API</h2>
+    <ul>
+        <li>オンライン多言語辞書で単語を検索する際、個人識別情報を含まない検索語のみが公開辞書サービス（Free Dictionary API / Wiktionary、Jisho.org / JMdict）へ送信されます。</li>
+        <li>取得した結果は端末内にキャッシュされ、オフライン閲覧と通信削減に利用されます。</li>
+    </ul>
+
+    <h2>7. データ保管とセキュリティ</h2>
+    <ul>
+        <li>すべての学習データはOSによって保護されたアプリサンドボックス内に保存されます。</li>
+        <li>アプリをアンインストールすると、OSの仕様に従い端末内のローカルデータも削除されます。</li>
+    </ul>
+
+    <h2>8. 第三者サービス</h2>
+    <ul>
+        <li>当アプリが利用する第三者サービスは、Apple StoreKit、Google Play Billing、Google AdMob、Apple Speech / Translation、公開辞書API（Wiktionary / Jisho）です。各サービスのプライバシーポリシーが適用されます。</li>
+    </ul>
+
+    <h2>9. ユーザーの権利</h2>
+    <ul>
+        <li>アプリ内の「設定 → プライバシーとデータ管理」から、音声・写真翻訳のプライバシー同意をいつでも撤回できます。</li>
+        <li>OS設定からマイク・音声認識・カメラ・写真・トラッキング権限をいつでも変更・取り消しできます。</li>
+    </ul>
+
+    <h2>10. ポリシーの改定</h2>
+    <ul>
+        <li>法令や機能の変更に伴い本ポリシーを更新する場合があります。改定後は本ページに掲載し、最終更新日を更新します。</li>
+    </ul>
+
+    <h2>11. お問い合わせ</h2>
+    <ul>
+        <li>本プライバシーポリシーに関するお問い合わせは、<strong>chunchiech@gmail.com</strong> までご連絡ください。</li>
+    </ul>
+</main>
+
+<!-- ================= ko ================= -->
+<main id="panel-ko" class="lang-panel" lang="ko">
+    <h1>EnglishCoach 개인정보 처리방침</h1>
+    <p class="update-date">최종 업데이트: 2026년 12월 31일</p>
+    <div class="highlight-box">
+        <strong>핵심 요약:</strong> EnglishCoach는 '계정 불필요 · 로컬 우선' 원칙으로 설계되었습니다. 회원가입이 필요 없으며, 개발자 서버에서 이름·전화번호·주소·학습 기록을 수집하지 않습니다. 모든 학습 진도, SM-2 복습 일정 및 개인 단어장은 사용자의 기기 내부에만 저장됩니다.
+    </div>
+
+    <h2>1. 개인정보 수집 및 이용</h2>
+    <ul>
+        <li>회원가입이나 로그인 없이 이용할 수 있으며, 개발자는 이름, 이메일, 전화번호 또는 정밀 위치 정보를 수집하지 않습니다.</li>
+        <li>TOEIC 3,600 어휘 진도, 리스닝/리딩 기록, 개인 단어장, 사전 캐시 및 언어 설정은 모두 기기 로컬(SQLite 및 UserDefaults)에만 저장됩니다.</li>
+    </ul>
+
+    <h2>2. Apple StoreKit 및 Google Play Billing</h2>
+    <ul>
+        <li>EnglishCoach PRO 구독 및 평생 이용권 결제는 Apple App Store(StoreKit) 또는 Google Play Billing을 통해 안전하게 처리됩니다.</li>
+        <li>본 앱은 PRO 권한 확인 상태만 전달받으며, 신용카드나 결제 계정 정보에 접근하거나 저장하지 않습니다.</li>
+    </ul>
+
+    <h2>3. 광고 서비스 (Google AdMob)</h2>
+    <ul>
+        <li>무료 버전에서는 Google AdMob을 통해 배너 광고 및 보상형 광고가 제공됩니다.</li>
+        <li>Google AdMob은 Google 개인정보 처리방침에 따라 기기 식별자, 광고 상호작용 및 진단 정보를 수집할 수 있습니다. 기기 추적 설정에서 관리하거나 PRO로 업그레이드하여 광고 없는 환경을 이용할 수 있습니다.</li>
+    </ul>
+
+    <h2>4. 음성 인식 및 실시간 번역 기능</h2>
+    <ul>
+        <li>마이크 및 음성 인식 권한은 사용자가 기능을 시작하고 개인정보 안내에 명시적으로 동의한 경우에만 요청됩니다.</li>
+        <li>음성 인식과 양방향 번역은 운영체제 프레임워크(Apple Speech / Translation)를 통해 처리되며, 녹음 파일은 개발자 서버에 저장되거나 전송되지 않습니다.</li>
+    </ul>
+
+    <h2>5. 사진 OCR 및 스크린샷 번역</h2>
+    <ul>
+        <li>카메라 및 사진 보관함 접근은 동의 후 사용자가 직접 촬영하거나 이미지를 선택한 경우에만 실행됩니다.</li>
+        <li>사진 데이터는 개발자 서버로 업로드되거나 저장되지 않습니다.</li>
+    </ul>
+
+    <h2>6. 사전 및 외부 API</h2>
+    <ul>
+        <li>온라인 다국어 사전에서 단어를 검색할 때 개인 식별 정보 없이 검색어만 공개 사전 서비스(Free Dictionary API / Wiktionary, Jisho.org / JMdict)로 전송됩니다.</li>
+        <li>검색 결과는 오프라인 열람과 중복 통신 방지를 위해 기기 로컬에 캐시됩니다.</li>
+    </ul>
+
+    <h2>7. 데이터 보관 및 보안</h2>
+    <ul>
+        <li>모든 개인 학습 데이터는 운영체제가 보호하는 앱 샌드박스 영역 내에 저장됩니다.</li>
+        <li>앱을 삭제하면 운영체제 정책에 따라 기기 내 로컬 데이터도 함께 제거됩니다.</li>
+    </ul>
+
+    <h2>8. 제3자 서비스</h2>
+    <ul>
+        <li>본 앱이 연동하는 제3자 서비스는 Apple StoreKit, Google Play Billing, Google AdMob, Apple Speech / Translation 및 공개 사전 API(Wiktionary / Jisho)이며, 각 서비스의 개인정보 처리방침이 적용됩니다.</li>
+    </ul>
+
+    <h2>9. 사용자 권리</h2>
+    <ul>
+        <li>앱 내 '설정 → 개인정보 및 데이터 관리'에서 음성 및 사진 번역에 대한 개인정보 동의를 언제든지 철회할 수 있습니다.</li>
+        <li>기기 시스템 설정에서 마이크, 음성 인식, 카메라, 사진 보관함 또는 추적 권한을 언제든지 변경하거나 철회할 수 있습니다.</li>
+    </ul>
+
+    <h2>10. 정책 변경</h2>
+    <ul>
+        <li>법령 또는 기능 변경에 따라 본 개인정보 처리방침이 업데이트될 수 있으며, 변경 시 본 페이지에 게시하고 최종 업데이트 날짜를 갱신합니다.</li>
+    </ul>
+
+    <h2>11. 문의하기</h2>
+    <ul>
+        <li>본 개인정보 처리방침에 대한 문의는 <strong>chunchiech@gmail.com</strong> 으로 연락해 주세요.</li>
+    </ul>
+</main>
 
 <footer>
-    © 2026 Chun Chieh Chan. All rights reserved.
+    &copy; 2026 EnglishCoach. All rights reserved.
 </footer>
 
+<script>
+(function() {
+    var navText = {
+        "zh-Hant-TW": { home: "首頁", privacy: "隱私權政策", terms: "使用條款", support: "技術支援", title: "隱私權政策 (Privacy Policy) - EnglishCoach" },
+        "en": { home: "Home", privacy: "Privacy Policy", terms: "Terms of Service", support: "Support", title: "Privacy Policy - EnglishCoach" },
+        "ja": { home: "ホーム", privacy: "プライバシーポリシー", terms: "利用規約", support: "サポート", title: "プライバシーポリシー (Privacy Policy) - EnglishCoach" },
+        "ko": { home: "홈", privacy: "개인정보 처리방침", terms: "이용약관", support: "고객 지원", title: "개인정보 처리방침 (Privacy Policy) - EnglishCoach" }
+    };
+
+    function applyLang(lang) {
+        if (!navText[lang]) lang = "zh-Hant-TW";
+        document.documentElement.lang = lang;
+        document.title = navText[lang].title;
+        document.getElementById("nav-home").textContent = navText[lang].home;
+        document.getElementById("nav-privacy").textContent = navText[lang].privacy;
+        document.getElementById("nav-terms").textContent = navText[lang].terms;
+        document.getElementById("nav-support").textContent = navText[lang].support;
+
+        document.querySelectorAll(".lang-panel").forEach(function(el) {
+            el.classList.toggle("active", el.id === "panel-" + lang);
+        });
+        document.querySelectorAll(".lang-btn").forEach(function(btn) {
+            var isActive = btn.getAttribute("data-lang") === lang;
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+    }
+
+    document.querySelectorAll(".lang-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+            var lang = btn.getAttribute("data-lang");
+            applyLang(lang);
+        });
+    });
+
+    var q = new URLSearchParams(window.location.search).get("lang");
+    if (q === "en") applyLang("en");
+    else if (q === "ja") applyLang("ja");
+    else if (q === "ko") applyLang("ko");
+    else applyLang("zh-Hant-TW");
+})();
+</script>
 </body>
 </html>
