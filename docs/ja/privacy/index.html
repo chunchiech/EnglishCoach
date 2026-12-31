@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>プライバシーポリシー (Privacy Policy) - EnglishCoach</title>
+    <meta name="description" content="EnglishCoach プライバシーポリシー：アカウント登録不要・ローカル保存設計。AdMob、StoreKit、音声／写真翻訳、多言語辞書APIのデータ取り扱いについて説明します。">
+    <link rel="canonical" href="https://chunchiech.github.io/EnglishCoach/ja/privacy/">
+    <link rel="alternate" hreflang="zh-Hant-TW" href="https://chunchiech.github.io/EnglishCoach/privacy/">
+    <link rel="alternate" hreflang="en" href="https://chunchiech.github.io/EnglishCoach/en/privacy/">
+    <link rel="alternate" hreflang="ja" href="https://chunchiech.github.io/EnglishCoach/ja/privacy/">
+    <link rel="alternate" hreflang="ko" href="https://chunchiech.github.io/EnglishCoach/ko/privacy/">
+    <link rel="alternate" hreflang="x-default" href="https://chunchiech.github.io/EnglishCoach/privacy/">
+    <style>
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Hiragino Sans", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 36px 20px;
+    line-height: 1.85;
+    color: #2c3e50;
+}
+h1 { margin-bottom: 8px; color: #1a1a1a; font-size: 28px; }
+h2 { margin-top: 32px; margin-bottom: 12px; color: #2c3e50; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; font-size: 20px; }
+p, li { font-size: 15px; color: #4a5568; }
+ul { padding-left: 22px; }
+nav { margin: 20px 0; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+nav a { color: #6366f1; text-decoration: none; font-weight: 600; }
+nav a:hover { text-decoration: underline; }
+.lang-switcher { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+.lang-switcher a {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+    color: #334155; text-decoration: none; font-size: 13px; font-weight: 600;
+}
+.lang-switcher a.active { background: #6366f1; color: #fff; border-color: #6366f1; }
+.update-date { color: #718096; font-size: 14px; margin-bottom: 16px; }
+.highlight-box {
+    background-color: #f8fafc; border-left: 4px solid #6366f1;
+    padding: 16px 20px; margin: 20px 0; border-radius: 0 8px 8px 0; font-size: 14px; color: #334155;
+}
+footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid #e2e8f0; color: #718096; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>EnglishCoach プライバシーポリシー</h1>
+<p class="update-date">最終更新日：2026年12月31日</p>
+
+<div class="lang-switcher" aria-label="Language Switcher">
+    <a href="../../privacy/" onclick="localStorage.setItem('ec_lang_manual', 'zh-Hant-TW')">繁體中文</a>
+    <a href="../../en/privacy/" onclick="localStorage.setItem('ec_lang_manual', 'en')">English</a>
+    <a href="./" class="active" onclick="localStorage.setItem('ec_lang_manual', 'ja')">日本語</a>
+    <a href="../../ko/privacy/" onclick="localStorage.setItem('ec_lang_manual', 'ko')">한국어</a>
+</div>
+
+<nav>
+    <a href="../../index.html">ホーム</a>
+    <a href="./">プライバシーポリシー</a>
+    <a href="../terms-of-service.html">利用規約</a>
+    <a href="../../support/">サポート</a>
+</nav>
+
+<div class="highlight-box">
+    <strong>概要とデータ取り扱いの原則</strong><br>
+    EnglishCoachは「アカウント不要・ローカル優先」で設計されています。会員登録は不要であり、開発者サーバー上で氏名・電話番号・住所・学習履歴を収集することはありません。単語進捗、SM-2復習スケジュール、個人単語帳はすべてお客様の端末内（SQLite / UserDefaults）に保存されます。
+</div>
+
+<h2>1. 学習データの保存方法</h2>
+<ul>
+    <li>TOEIC 3,600単語の学習進捗、テスト履歴、個人単語帳、辞書キャッシュ、言語設定はすべて端末ローカルに保存され、開発者サーバーへ送信されません。</li>
+    <li>アプリ内の「設定」から同意を撤回するか、アプリをアンインストールすることで端末内データを完全に削除できます。</li>
+</ul>
+
+<h2>2. リアルタイム音声翻訳・写真／スクリーンショットOCR翻訳</h2>
+<ul>
+    <li>マイク、音声認識、カメラ、写真ライブラリへのアクセスは、お客様が機能を利用しプライバシー説明に同意した場合のみ要求されます。</li>
+    <li>音声認識および翻訳はOS標準機能（Apple Speech / Translationフレームワーク）を利用して処理されます。録音データや画像が開発者サーバーに保存・送信されることはありません。</li>
+    <li>同意はいつでも「設定 → プライバシーとデータ管理」から撤回できます。</li>
+</ul>
+
+<h2>3. オンライン多言語辞書API</h2>
+<ul>
+    <li>オンライン辞書で単語を検索する際、検索語のみ（個人識別情報は含みません）が公開辞書サービス（Free Dictionary API / Wiktionary、Jisho.org / JMdict）へ送信されます。</li>
+    <li>取得した結果は端末内にキャッシュされ、オフライン閲覧と通信削減に利用されます。</li>
+</ul>
+
+<h2>4. 広告配信（Google AdMob）</h2>
+<ul>
+    <li>無料版ではGoogle AdMobによるバナー広告およびリワード広告が表示されます。</li>
+    <li>Google AdMobはGoogleのプライバシーポリシーに基づき、端末識別子や広告操作情報、診断情報を収集する場合があります。iOSのトラッキング設定で管理するか、EnglishCoach PROへアップグレードすることで広告なしの環境をご利用いただけます。</li>
+</ul>
+
+<h2>5. アプリ内課金・サブスクリプション（Apple StoreKit / Google Play Billing）</h2>
+<ul>
+    <li>PROサブスクリプションおよび買い切りプランの決済はすべてApple App StoreまたはGoogle Playにより安全に処理されます。当アプリがクレジットカード情報や決済認証情報にアクセス・保存することはありません。</li>
+</ul>
+
+<h2>6. お問い合わせ</h2>
+<ul>
+    <li>本プライバシーポリシーに関するご質問は、chunchiech@gmail.com までご連絡ください。</li>
+</ul>
+
+<footer>
+    &copy; 2026 EnglishCoach. All rights reserved.
+</footer>
+</body>
+</html>
