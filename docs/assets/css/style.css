@@ -805,6 +805,30 @@ a {
   color: var(--text-muted);
 }
 
+/* Pricing */
+.pricing {
+  padding: 1rem 0 3.25rem;
+}
+
+.price-amount {
+  margin: 0 0 0.35rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--purple-900);
+}
+
+.pricing-note {
+  max-width: 760px;
+  margin: 1.1rem auto 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.pricing-note + .pricing-note {
+  margin-top: 0.4rem;
+}
+
 /* Tablet & Desktop Breakpoints */
 @media (min-width: 640px) {
   .store-buttons {
@@ -870,6 +894,10 @@ a {
 
   .features-grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+
+  .features-grid.pricing-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .ads-grid {
